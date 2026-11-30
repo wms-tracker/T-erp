@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoShopee AI Studio</title>
+<meta name="description" content="สตูดิโอสร้างคอนเทนต์คลิปสั้นปักตะกร้า Shopee ครบในหน้าเดียว">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23ea580c'/%3E%3Cpath d='M13 10l9 6-9 6z' fill='%23fff'/%3E%3C/svg%3E">
+<style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:IBM Plex Sans Thai,Noto Sans Thai,Leelawadee UI,Thonburi,system-ui,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.focus-ring:focus-visible{outline-style:solid;outline-width:2px;outline-offset:2px;outline-color:#ea580c}.panel{border-radius:1rem;border-width:1px;--tw-border-opacity:1;border-color:rgb(255 237 213/var(--tw-border-opacity,1));--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1));--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.label{margin-bottom:.375rem;display:block;font-size:.875rem;line-height:1.25rem;font-weight:600;--tw-text-opacity:1;color:rgb(41 37 36/var(--tw-text-opacity,1))}.field{display:block;width:100%;border-radius:.75rem;border-width:1px;--tw-border-opacity:1;border-color:rgb(214 211 209/var(--tw-border-opacity,1));--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1));padding:.625rem .875rem;font-size:1rem;line-height:1.5rem;--tw-text-opacity:1;color:rgb(28 25 23/var(--tw-text-opacity,1))}.field::-moz-placeholder{--tw-text-opacity:1;color:rgb(120 113 108/var(--tw-text-opacity,1))}.field::placeholder{--tw-text-opacity:1;color:rgb(120 113 108/var(--tw-text-opacity,1))}.field:focus{--tw-border-opacity:1;border-color:rgb(234 88 12/var(--tw-border-opacity,1));outline:2px solid transparent;outline-offset:2px;--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000);--tw-ring-opacity:1;--tw-ring-color:rgb(254 215 170/var(--tw-ring-opacity,1))}.btn-main:focus-visible{outline-style:solid;outline-width:2px;outline-offset:2px;outline-color:#ea580c}.btn-main{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border-radius:.75rem;padding:.5rem 1rem;text-align:center;font-size:.875rem;line-height:1.25rem;font-weight:700;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.btn-main:disabled{cursor:not-allowed;opacity:.5}.btn-main{--tw-bg-opacity:1;background-color:rgb(194 65 12/var(--tw-bg-opacity,1));--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.btn-main:hover{--tw-bg-opacity:1;background-color:rgb(154 52 18/var(--tw-bg-opacity,1))}.btn-line:focus-visible{outline-style:solid;outline-width:2px;outline-offset:2px;outline-color:#ea580c}.btn-line{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border-radius:.75rem;padding:.5rem 1rem;text-align:center;font-size:.875rem;line-height:1.25rem;font-weight:700;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.btn-line:disabled{cursor:not-allowed;opacity:.5}.btn-line{border-width:1px;--tw-border-opacity:1;border-color:rgb(253 186 116/var(--tw-border-opacity,1));--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1));--tw-text-opacity:1;color:rgb(154 52 18/var(--tw-text-opacity,1))}.btn-line:hover{--tw-bg-opacity:1;background-color:rgb(255 247 237/var(--tw-bg-opacity,1))}.btn-soft:focus-visible{outline-style:solid;outline-width:2px;outline-offset:2px;outline-color:#ea580c}.btn-soft{display:inline-flex;min-height:44px;align-items:center;justify-content:center;border-radius:.75rem;padding:.5rem 1rem;text-align:center;font-size:.875rem;line-height:1.25rem;font-weight:700;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.btn-soft:disabled{cursor:not-allowed;opacity:.5}.btn-soft{--tw-bg-opacity:1;background-color:rgb(255 237 213/var(--tw-bg-opacity,1));--tw-text-opacity:1;color:rgb(124 45 18/var(--tw-text-opacity,1))}.btn-soft:hover{--tw-bg-opacity:1;background-color:rgb(254 215 170/var(--tw-bg-opacity,1))}.opt{position:relative;display:block;cursor:pointer}.opt-box{display:block;border-radius:.75rem;border-width:1px;--tw-border-opacity:1;border-color:rgb(214 211 209/var(--tw-border-opacity,1));padding:.625rem .875rem;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.opt-box:hover{--tw-border-opacity:1;border-color:rgb(251 146 60/var(--tw-border-opacity,1))}.peer:checked~.opt-box{--tw-border-opacity:1;border-color:rgb(194 65 12/var(--tw-border-opacity,1));--tw-bg-opacity:1;background-color:rgb(255 247 237/var(--tw-bg-opacity,1));--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000);--tw-ring-opacity:1;--tw-ring-color:rgb(194 65 12/var(--tw-ring-opacity,1))}.peer:focus-visible~.opt-box{outline-style:solid;outline-width:2px;outline-offset:2px;outline-color:#ea580c}.opt-box b{display:block;font-size:.875rem;line-height:1.25rem}.opt-box small{display:block;font-size:.75rem;line-height:1rem;color:rgb(87 83 78/var(--tw-text-opacity,1))}.opt-box small,.toast{--tw-text-opacity:1}.toast{border-radius:.75rem;padding:.75rem 1rem;font-size:.875rem;line-height:1.25rem;font-weight:600;color:rgb(255 255 255/var(--tw-text-opacity,1));--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow);animation:rise .2s ease-out}@keyframes pulse{50%{opacity:.5}}.skeleton{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite;background-color:rgba(255,237,213,.7)}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.bottom-4{bottom:1rem}.right-4{right:1rem}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-2{margin-bottom:.5rem}.mb-4{margin-bottom:1rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.block{display:block}.flex{display:flex}.table{display:table}.grid{display:grid}.contents{display:contents}.hidden{display:none}.h-10{height:2.5rem}.h-48{height:12rem}.h-6{height:1.5rem}.h-72{height:18rem}.h-8{height:2rem}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-12{width:3rem}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[220px\]{min-width:220px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.max-w-\[calc\(100vw-2rem\)\]{max-width:calc(100vw - 2rem)}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.resize-y{resize:vertical}.scroll-mt-4{scroll-margin-top:1rem}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.gap-x-6{-moz-column-gap:1.5rem;column-gap:1.5rem}.gap-y-3{row-gap:.75rem}.space-y-6>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-orange-100>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(255 237 213/var(--tw-divide-opacity,1))}.overflow-hidden{overflow:hidden}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.break-words{overflow-wrap:break-word}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-orange-100{--tw-border-opacity:1;border-color:rgb(255 237 213/var(--tw-border-opacity,1))}.border-orange-200{--tw-border-opacity:1;border-color:rgb(254 215 170/var(--tw-border-opacity,1))}.border-red-600{--tw-border-opacity:1;border-color:rgb(220 38 38/var(--tw-border-opacity,1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.bg-orange-200{--tw-bg-opacity:1;background-color:rgb(254 215 170/var(--tw-bg-opacity,1))}.bg-orange-50{--tw-bg-opacity:1;background-color:rgb(255 247 237/var(--tw-bg-opacity,1))}.bg-orange-50\/60{background-color:rgba(255,247,237,.6)}.bg-orange-700{--tw-bg-opacity:1;background-color:rgb(194 65 12/var(--tw-bg-opacity,1))}.bg-red-800{--tw-bg-opacity:1;background-color:rgb(153 27 27/var(--tw-bg-opacity,1))}.bg-stone-800{--tw-bg-opacity:1;background-color:rgb(41 37 36/var(--tw-bg-opacity,1))}.bg-stone-900{--tw-bg-opacity:1;background-color:rgb(28 25 23/var(--tw-bg-opacity,1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-12{padding-top:3rem;padding-bottom:3rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.font-sans{font-family:IBM Plex Sans Thai,Noto Sans Thai,Leelawadee UI,Thonburi,system-ui,sans-serif}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.text-green-800{--tw-text-opacity:1;color:rgb(22 101 52/var(--tw-text-opacity,1))}.text-orange-700{--tw-text-opacity:1;color:rgb(194 65 12/var(--tw-text-opacity,1))}.text-orange-800{--tw-text-opacity:1;color:rgb(154 52 18/var(--tw-text-opacity,1))}.text-orange-950{--tw-text-opacity:1;color:rgb(67 20 7/var(--tw-text-opacity,1))}.text-red-700{--tw-text-opacity:1;color:rgb(185 28 28/var(--tw-text-opacity,1))}.text-stone-600{--tw-text-opacity:1;color:rgb(87 83 78/var(--tw-text-opacity,1))}.text-stone-700{--tw-text-opacity:1;color:rgb(68 64 60/var(--tw-text-opacity,1))}.text-stone-800{--tw-text-opacity:1;color:rgb(41 37 36/var(--tw-text-opacity,1))}.text-stone-900{--tw-text-opacity:1;color:rgb(28 25 23/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-orange-700{accent-color:#c2410c}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-orange-700\/25{--tw-shadow-color:rgba(194,65,12,.25);--tw-shadow:var(--tw-shadow-colored)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.\[scrollbar-color\:\#fdba74_transparent\]{scrollbar-color:#fdba74 transparent}.\[scrollbar-width\:thin\]{scrollbar-width:thin}@keyframes rise{0%{opacity:0;transform:translateY(8px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}.hover\:bg-orange-800:hover{--tw-bg-opacity:1;background-color:rgb(154 52 18/var(--tw-bg-opacity,1))}.active\:translate-y-px:active{--tw-translate-y:1px;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:cursor-wait:disabled{cursor:wait}.disabled\:opacity-70:disabled{opacity:.7}@media (min-width:640px){.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-\[215px_1fr\]{grid-template-columns:215px 1fr}.sm\:gap-4{gap:1rem}.sm\:p-6{padding:1.5rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}}@media (min-width:1024px){.lg\:sticky{position:sticky}.lg\:bottom-0{bottom:0}.lg\:top-6{top:1.5rem}.lg\:max-h-\[calc\(100vh-8rem\)\]{max-height:calc(100vh - 8rem)}.lg\:grid-cols-\[minmax\(340px\2c 400px\)_minmax\(0\2c 1fr\)\]{grid-template-columns:minmax(340px,400px) minmax(0,1fr)}.lg\:overflow-y-auto{overflow-y:auto}}@media (min-width:1280px){.xl\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+</head>
+<body class="min-h-screen bg-orange-50/60 font-sans text-stone-800 antialiased">
+
+<header class="border-b border-orange-100 bg-white">
+  <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-4 sm:px-6">
+    <svg class="h-10 w-10 shrink-0" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#ea580c"/><path d="M13 10l9 6-9 6z" fill="#fff"/></svg>
+    <div class="min-w-0">
+      <h1 class="text-xl font-bold leading-tight text-stone-900">AutoShopee <span class="text-orange-700">AI Studio</span></h1>
+      <p class="text-sm leading-snug text-stone-600">สคริปต์ เสียงพากย์ และ Prompt วิดีโอ สำหรับคลิปขายของทุกแพลตฟอร์ม</p>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto grid max-w-7xl items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]">
+
+  <!-- ================= INPUT ================= -->
+  <form id="form" novalidate class="panel p-5 lg:sticky lg:top-6 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#fdba74_transparent]">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-lg font-bold text-stone-900">ข้อมูลสินค้า</h2>
+      <button type="button" id="btnSample" class="btn-soft">ลองใส่ข้อมูลตัวอย่าง</button>
+    </div>
+
+    <label for="name" class="label">ชื่อสินค้า</label>
+    <input id="name" type="text" maxlength="120" autocomplete="off" class="field" placeholder="เช่น แก้วเก็บความเย็นสแตนเลส 304" aria-describedby="nameErr">
+    <p id="nameErr" class="mt-1 hidden text-sm font-medium text-red-700" role="alert">กรุณากรอกชื่อสินค้าก่อนสร้างคอนเทนต์</p>
+
+    <label for="details" class="label mt-4">รายละเอียด / จุดเด่นสินค้า / ราคาโปรโมชัน</label>
+    <textarea id="details" rows="6" maxlength="2000" class="field resize-y" placeholder="พิมพ์จุดเด่นบรรทัดละข้อ เช่น&#10;เก็บความเย็นได้นาน 24 ชม.&#10;ฝาปิดกันหก&#10;ราคาปกติ 590 ลดเหลือ 259 บาท"></textarea>
+    <p class="mt-1 text-xs leading-relaxed text-stone-600">แยกจุดเด่นบรรทัดละข้อ ข้อสำคัญไว้บนสุด ระบบจะจับราคาและโปรให้เอง</p>
+
+    <fieldset class="mt-4">
+      <legend class="label">แพลตฟอร์มที่จะโพสต์</legend>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <label class="opt"><input type="radio" name="plat" value="shopee" checked class="peer sr-only"><span class="opt-box text-center"><b>Shopee</b></span></label>
+        <label class="opt"><input type="radio" name="plat" value="tiktok" class="peer sr-only"><span class="opt-box text-center"><b>TikTok</b></span></label>
+        <label class="opt"><input type="radio" name="plat" value="youtube" class="peer sr-only"><span class="opt-box text-center"><b>YouTube</b></span></label>
+        <label class="opt"><input type="radio" name="plat" value="facebook" class="peer sr-only"><span class="opt-box text-center"><b>Facebook</b></span></label>
+        <label class="opt"><input type="radio" name="plat" value="instagram" class="peer sr-only"><span class="opt-box text-center"><b>Instagram</b></span></label>
+        <label class="opt"><input type="radio" name="plat" value="lazada" class="peer sr-only"><span class="opt-box text-center"><b>Lazada</b></span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="mt-4">
+      <legend class="label">สไตล์คลิป</legend>
+      <div class="grid gap-2">
+        <label class="opt"><input type="radio" name="style" value="hype" checked class="peer sr-only"><span class="opt-box"><b>สายป้ายยา</b><small>ตื่นเต้น น่าใช้ ของมันต้องมี</small></span></label>
+        <label class="opt"><input type="radio" name="style" value="pain" class="peer sr-only"><span class="opt-box"><b>สายแก้ปัญหา</b><small>ชี้จุดเจ็บปวด แล้วเอาสินค้ามาแก้</small></span></label>
+        <label class="opt"><input type="radio" name="style" value="promo" class="peer sr-only"><span class="opt-box"><b>สายโปรโมชัน</b><small>เน้นความคุ้มค่า ลดราคา รีบกด</small></span></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="mt-4">
+      <legend class="label">ความยาวคลิป</legend>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="opt"><input type="radio" name="len" value="15" checked class="peer sr-only"><span class="opt-box text-center"><b>15 วินาที</b></span></label>
+        <label class="opt"><input type="radio" name="len" value="30" class="peer sr-only"><span class="opt-box text-center"><b>30 วินาที</b></span></label>
+      </div>
+    </fieldset>
+
+    <button id="btnGen" type="submit" class="mt-5 w-full rounded-xl bg-orange-700 px-4 py-4 lg:sticky lg:bottom-0 text-lg font-bold text-white shadow-lg shadow-orange-700/25 transition hover:bg-orange-800 focus-ring active:translate-y-px disabled:cursor-wait disabled:opacity-70">
+      ✨ สร้างชุดคอนเทนต์ทั้งหมด <span class="whitespace-nowrap">(Generate All)</span>
+    </button>
+    <p class="mt-2 text-center text-xs text-stone-600">กดซ้ำเพื่อสุ่มสำนวนใหม่ เปลี่ยนแพลตฟอร์มแล้วกดสร้างอีกครั้ง</p>
+  </form>
+
+  <!-- ================= OUTPUT ================= -->
+  <section id="out" aria-label="ผลลัพธ์" aria-live="polite" class="min-w-0 scroll-mt-4">
+
+    <div id="empty" class="panel px-6 py-12 text-center">
+      <h2 class="text-xl font-bold text-stone-900">คอนเทนต์ของคุณจะแสดงตรงนี้</h2>
+      <p class="mx-auto mt-2 max-w-md text-stone-600">กรอกข้อมูลสินค้าแล้วกดสร้าง จะได้ครบทั้งสามอย่างในครั้งเดียว</p>
+      <div class="mx-auto mt-6 grid max-w-2xl gap-3 text-left sm:grid-cols-3">
+        <div class="rounded-xl bg-orange-50 p-4"><b class="block">สคริปต์และแคปชัน</b><span class="text-sm text-stone-600">Hook, Body, CTA พร้อมแฮชแท็ก</span></div>
+        <div class="rounded-xl bg-orange-50 p-4"><b class="block">เสียงพากย์</b><span class="text-sm text-stone-600">ฟังตัวอย่างเสียงไทยได้ทันที</span></div>
+        <div class="rounded-xl bg-orange-50 p-4"><b class="block">Prompt วิดีโอ</b><span class="text-sm text-stone-600">3 ฉาก สำหรับ Image-to-Video</span></div>
+      </div>
+    </div>
+
+    <div id="loading" class="hidden space-y-6" aria-label="กำลังสร้างคอนเทนต์">
+      <div class="panel skeleton h-72"></div><div class="panel skeleton h-48"></div><div class="panel skeleton h-48"></div>
+    </div>
+
+    <div id="results" class="hidden space-y-6">
+
+      <!-- CARD 1 -->
+      <article class="panel p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-stone-900">สคริปต์วิดีโอและแคปชัน</h2>
+            <p id="meta" class="text-sm text-stone-600"></p>
+          </div>
+          <button type="button" id="copyScript" class="btn-main">คัดลอกสคริปต์</button>
+        </div>
+
+        <div id="timeline" class="mt-4 flex h-8 gap-1 overflow-hidden rounded-lg text-xs font-semibold" aria-hidden="true"></div>
+        <div id="script" class="mt-4 divide-y divide-orange-100"></div>
+
+        <div class="mt-5 rounded-xl bg-orange-50 p-4">
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-stone-900">แคปชันพร้อมแฮชแท็ก</h3>
+            <button type="button" id="copyCaption" class="btn-line">คัดลอกแคปชัน</button>
+          </div>
+          <p id="caption" class="whitespace-pre-line break-words leading-relaxed"></p>
+        </div>
+      </article>
+
+      <!-- CARD 2 -->
+      <article class="panel p-5 sm:p-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-lg font-bold text-stone-900">สตูดิโอเสียงพากย์ AI</h2>
+          <span id="est" class="text-sm font-semibold tabular-nums"></span>
+        </div>
+        <label for="voice" class="label mt-3">บทพูด (แก้ไขได้)</label>
+        <textarea id="voice" rows="7" class="field resize-y leading-relaxed"></textarea>
+
+        <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div class="flex gap-2">
+            <button type="button" id="play" class="btn-main">▶️ ฟังเสียงพากย์ตัวอย่าง</button>
+            <button type="button" id="stop" class="btn-line" disabled>⏹️ หยุด</button>
+          </div>
+          <div class="flex min-w-[220px] flex-1 items-center gap-3">
+            <label for="rate" class="shrink-0 text-sm font-semibold">ความเร็วเสียง</label>
+            <input id="rate" type="range" min="0.8" max="1.3" step="0.05" value="1" class="h-6 w-full min-w-0 accent-orange-700">
+            <output id="rateOut" for="rate" class="w-12 shrink-0 text-right text-sm font-bold tabular-nums text-orange-800">1.00x</output>
+          </div>
+        </div>
+        <p id="voiceNote" class="mt-3 hidden rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900"></p>
+
+        <div class="mt-4 flex flex-wrap gap-2 border-t border-orange-100 pt-4">
+          <button type="button" id="copyVoice" class="btn-line">📋 คัดลอกบทพูดคลีนๆ</button>
+          <a href="https://ttsmaker.com" target="_blank" rel="noopener noreferrer" class="btn-line">เปิด TTSMaker เพื่อโหลด MP3 ↗</a>
+        </div>
+      </article>
+
+      <!-- CARD 3 -->
+      <article class="panel p-5 sm:p-6">
+        <h2 class="text-lg font-bold text-stone-900">ชุดคำสั่งสร้างวิดีโอ AI</h2>
+        <p class="text-sm text-stone-600">ใช้คู่กับรูปสินค้าจริงใน Kling AI หรือ Google Flow (Image-to-Video)</p>
+        <p id="sceneTip" class="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900"></p>
+        <div id="scenes" class="mt-4 grid gap-4 xl:grid-cols-3"></div>
+        <a href="https://www.capcut.com" target="_blank" rel="noopener noreferrer" class="btn-main mt-5 w-full">เปิด CapCut Web เพื่อตัดต่อ ↗</a>
+      </article>
+
+      <p id="rule" class="rounded-lg bg-amber-100 px-3 py-2 text-sm leading-relaxed text-amber-900"></p>
+      <p class="text-xs leading-relaxed text-stone-600">ตรวจราคา โปรโมชัน และคำโฆษณาให้ตรงกับหน้าสินค้าจริงก่อนโพสต์</p>
+    </div>
+  </section>
+</main>
+
+<div id="toasts" class="pointer-events-none fixed bottom-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] flex-col items-end gap-2" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+/* ---------- 1) คลังหมวดสินค้า ----------
+   it = คำเรียกสินค้าในบทพูด, pain = ปัญหา, life = โอกาสใช้งาน, en/detail/use = สำหรับ prompt อังกฤษ */
+const CATS = [
+  { re:/แก้วเก็บ|แก้วน้ำ|แก้ว|กระบอกน้ำ|ขวดน้ำ|กระติก|tumbler/i, it:'แก้วใบนี้', pain:'น้ำแข็งละลายเร็ว', life:'ทั้งโต๊ะทำงาน ในรถ และวันที่ออกไปข้างนอก', tags:['แก้วน้ำ','ของใช้ประจำวัน'],
+    en:'insulated drink tumbler', set:'a sunlit cafe table with soft morning light', detail:'the rim, the lid seal and the surface finish of the body', use:'A young Thai office worker lifts the tumbler from a desk, takes a sip and smiles, then slides it into a car cup holder' },
+  { re:/เซรั่ม|ครีม|สกินแคร์|กันแดด|โลชั่น|มาส์ก|โทนเนอร์|คลีนซิ่ง|โฟมล้างหน้า|serum|sunscreen/i, it:'ตัวนี้', pain:'ผิวดูไม่สดใส เลือกสกินแคร์ไม่ถูก', life:'ทั้งรูทีนเช้าและก่อนนอน', tags:['สกินแคร์','บิวตี้'],
+    en:'skincare product', set:'a clean marble vanity with soft diffused window light', detail:'the packaging finish and the smooth texture of the formula swirling on glass', use:'A young Thai woman in a bright bathroom gently applies a small amount to her cheek in front of a mirror and smiles naturally' },
+  { re:/ลิป|คุชชั่น|แป้งพัฟ|แป้งฝุ่น|มาสคาร่า|บลัช|อายแชโดว์|รองพื้น|lipstick|cushion/i, it:'ตัวนี้', pain:'แต่งหน้าแล้วไม่ได้ลุคที่อยากได้', life:'ทั้งลุคทำงาน ลุคเที่ยว และลุคออกเดต', tags:['เมคอัพ','บิวตี้'],
+    en:'makeup product', set:'a pastel vanity table with glossy reflections', detail:'the case finish, the pigment and the fine texture of the product surface', use:'A young Thai woman applies the makeup at a vanity mirror, turns to the camera and smiles confidently' },
+  { re:/หูฟัง|ลำโพง|earbud|headphone|speaker/i, it:'ตัวนี้', pain:'ฟังเพลงไม่เพลิน', life:'ทั้งตอนทำงาน เดินทาง และออกกำลังกาย', tags:['หูฟัง','ไอทีน่าใช้'],
+    en:'personal audio device', set:'a dark desk with subtle warm rim lighting', detail:'the matte surface, the fine seams and the control details', use:'A young Thai commuter on a train platform uses the audio device, relaxes and nods gently to the music' },
+  { re:/พาวเวอร์แบงค์|พาวเวอร์แบงก์|แบตสำรอง|สายชาร์จ|หัวชาร์จ|ที่ชาร์จ|ขาตั้งมือถือ|เคส|power ?bank|charger/i, it:'ชิ้นนี้', pain:'อุปกรณ์มือถือไม่พร้อมตอนต้องใช้', life:'ทั้งที่ทำงาน ร้านกาแฟ และตอนเดินทาง', tags:['อุปกรณ์มือถือ','ไอทีน่าใช้'],
+    en:'mobile phone accessory', set:'a minimal modern desk with soft gradient lighting', detail:'the surface finish, the edges and the connection points', use:'A young Thai freelancer in a cafe picks up the accessory, uses it with a smartphone and continues working comfortably' },
+  { re:/รองเท้า|สนีกเกอร์|sneaker/i, it:'คู่นี้', pain:'หารองเท้าที่เข้ากับทุกวันไม่เจอ', life:'ทั้งวันทำงาน วันเดินเที่ยว และวันสบายๆ', tags:['รองเท้า','แฟชั่น'],
+    en:'pair of shoes', set:'a clean studio floor with a crisp directional light', detail:'the stitching, the sole pattern and the upper material', use:'A young Thai person puts on the shoes at the doorway, then walks along a city sidewalk, low tracking angle on the feet' },
+  { re:/กระเป๋า|เป้|backpack/i, it:'ใบนี้', pain:'ของเยอะแต่กระเป๋าจัดไม่ลงตัว', life:'ทั้งไปเรียน ไปทำงาน และไปเที่ยว', tags:['กระเป๋า','แฟชั่น'],
+    en:'bag', set:'a neutral studio backdrop with elegant soft light', detail:'the stitching, the zipper hardware and the fabric grain', use:'A young Thai person places daily items into the bag, puts it on and walks out into a bright street' },
+  { re:/เสื้อ|กางเกง|เดรส|กระโปรง|ฮู้ด|ชุดนอน|ชุดชั้นใน|t-?shirt/i, it:'ตัวนี้', pain:'เสื้อผ้าเต็มตู้แต่ไม่มีอะไรใส่', life:'ทั้งวันทำงานและวันหยุด', tags:['แฟชั่น','เสื้อผ้า'],
+    en:'clothing item', set:'a minimal bright studio with gentle moving air', detail:'the fabric weave, the stitching and the drape of the material', use:'A young Thai model wears the outfit, adjusts it naturally and strolls through a bright cafe' },
+  { re:/หม้อ|กระทะ|เครื่องปั่น|เตา|มีด|เครื่องชง|เขียง|กล่องข้าว|blender|air ?fryer/i, it:'ชิ้นนี้', pain:'เข้าครัวทีไรก็วุ่นวาย', life:'ทั้งมื้อเช้าเร่งรีบและมื้อพิเศษวันหยุด', tags:['ของใช้ในครัว','เข้าครัว'],
+    en:'kitchen product', set:'a warm modern kitchen counter with fresh ingredients', detail:'the surface finish, the edges and the handle details', use:'A Thai home cook uses the product in a bright kitchen, preparing a fresh meal with easy, natural movements' },
+  { re:/ไม้ถู|ดูดฝุ่น|น้ำยา|ไมโครไฟเบอร์|แปรงขัด|ทำความสะอาด|vacuum|mop/i, it:'ตัวนี้', pain:'ทำความสะอาดบ้านแล้วเหนื่อย', life:'ทั้งบ้าน คอนโด และหอพัก', tags:['ทำความสะอาด','งานบ้าน'],
+    en:'home cleaning product', set:'a bright tidy living room with clean daylight', detail:'the working parts, the material and the build finish', use:'A Thai homeowner uses the product to clean a real living space, revealing a fresh tidy surface in one smooth motion' },
+  { re:/วิตามิน|คอลลาเจน|โปรตีน|อาหารเสริม|เวย์/i, it:'ตัวนี้', pain:'ดูแลตัวเองแต่ไม่รู้จะเริ่มจากอะไร', life:'ทุกวันที่อยากดูแลตัวเอง', tags:['ดูแลตัวเอง','สายสุขภาพ'],
+    en:'wellness product', set:'a fresh bright kitchen counter with morning light', detail:'the packaging finish, the label and the texture of the contents', use:'A young Thai person prepares the product as part of a calm morning routine with a glass of water' },
+  { re:/ขนม|กาแฟ|ชาเขียว|ชาไทย|ใบชา|น้ำพริก|ช็อกโกแลต|คุกกี้|บะหมี่|snack/i, it:'ตัวนี้', pain:'หิวจุกจิกแต่ไม่รู้จะกินอะไร', life:'ทั้งตอนทำงาน ดูซีรีส์ และแบ่งเพื่อน', tags:['ของอร่อย','อาหาร'],
+    en:'food product', set:'a rustic wooden table with appetizing warm light', detail:'the appetizing texture, the crumbs and the packaging finish', use:'A young Thai person opens the pack, takes the first bite or sip and reacts with a genuine happy expression' },
+  { re:/พัดลม|fan/i, it:'ตัวนี้', pain:'อากาศร้อนจนทำอะไรไม่ไหว', life:'ทั้งที่บ้าน ที่ทำงาน และกลางแจ้ง', tags:['พัดลม','คลายร้อน'],
+    en:'fan', set:'a bright airy room with curtains moving gently', detail:'the blades, the grille and the control details', use:'A young Thai person switches on the fan on a hot day, hair moving lightly in the breeze, and looks relieved' },
+  { re:/ไดร์|หนีบผม|แชมพู|ครีมนวด|บำรุงผม/i, it:'ตัวนี้', pain:'ผมจัดทรงยาก', life:'ทั้งวันเร่งรีบและวันที่อยากจัดเต็ม', tags:['ดูแลผม','บิวตี้'],
+    en:'hair care product', set:'a bright bathroom shelf with soft reflections', detail:'the surface finish, the edges and the functional parts', use:'A young Thai woman uses the product on her hair at a mirror, then runs her fingers through it and smiles' },
+  { re:/โคมไฟ|หมอน|ผ้าห่ม|ที่นอน|ผ้าปู|ชั้นวาง|กล่องเก็บ|เก้าอี้|โต๊ะ|พรม/i, it:'ชิ้นนี้', pain:'อยากให้ห้องน่าอยู่แต่ไม่รู้จะเริ่มตรงไหน', life:'ทั้งบ้าน คอนโด และหอพัก', tags:['แต่งบ้าน','จัดห้อง'],
+    en:'home living product', set:'a cozy minimal room with warm golden light', detail:'the material, the joints or seams and the surface texture', use:'A young Thai person uses the product in a cozy bedroom or living room and settles in comfortably' }
+];
+const PET = { it:'ชิ้นนี้', pain:'ดูแลน้องๆ ที่บ้านแล้ววุ่นวาย', life:'สำหรับบ้านที่มีน้องหมาน้องแมว', tags:['ทาสแมว','คนรักสัตว์'], en:'pet product', set:'a sunny cozy home corner', detail:'the material, the seams and the surface finish', use:'A Thai pet owner uses the product at home while a curious pet approaches and enjoys it' };
+const GENERIC = { it:'ชิ้นนี้', pain:'ซื้อของมาแล้วไม่ตอบโจทย์', life:'กับการใช้งานในทุกๆ วัน', tags:['ของใช้น่ามี'], en:'product shown in the reference image', set:'a clean minimal studio set with soft light', detail:'the material, the edges and the finish of the surface', use:'A young Thai person picks up the product and uses it naturally in a bright everyday home setting' };
+
+function detectCat(name) {
+  if (/แมว|สุนัข|น้องหมา|หมา(?!ย)|สัตว์เลี้ยง|\bpet\b/i.test(name)) return PET;
+  let best = GENERIC, at = Infinity;               // ภาษาไทยคำหลักอยู่หน้า จึงเลือกหมวดที่พบก่อนสุด
+  for (const c of CATS) { const i = name.search(c.re); if (i >= 0 && i < at) { at = i; best = c; } }
+  return best;
+}
+
+/* ---------- 2) อ่านรายละเอียดสินค้า ---------- */
+const PROMO = /ราคา|บาท|฿|โปรโม|โปร(?=\s|\d|$|ลด|พิเศษ|เหลือ|วันนี้)|ลด\s*(?:สูงสุด\s*)?\d+\s*%|ลดเหลือ|ลดราคา|ส่วนลด|ส่งฟรี|ของแถม|แถมฟรี|โค้ด|โค๊ด|\d\s*แถม\s*\d|flash ?sale/i;
+const UNIT = /^(ชม|ชั่วโมง|นาที|วัน|ปี|เดือน|มล|มิล|ลิตร|ออนซ์|กรัม|กก|ซม|เมตร|องศา|ชิ้น|ใบ|สี|แบบ|ml|oz|g|kg|cm|mm|w|mah|hz|°)/i;
+
+function splitLong(s) {
+  if (s.length <= 60) return [s];
+  const out = []; let cur = '';
+  for (const w of s.split(/\s+/)) {
+    const glue = !cur || /[\dA-Za-z.+]$/.test(cur) && (/^[\dA-Za-z]/.test(w) || UNIT.test(w)) || /^[\d%+]/.test(w);
+    if (!glue && cur.length >= 14 && (cur + ' ' + w).length > 34) { out.push(cur); cur = w; }
+    else cur = cur ? cur + ' ' + w : w;
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+function parseDetails(text) {
+  const feats = [], promos = [];
+  const segs = text.normalize('NFC')
+    .replace(/\s+(?=(?:ราคา|โปรโม|ลดเหลือ|ส่งฟรี|แถมฟรี|ปกติ\s*\d))/g, m => m.includes('\n') ? m : '\u0001')
+    .split(/\n|[•●;|]|\s\/\s|,(?!\d)|(?<=\S)\s-\s/);
+  for (const seg of segs) {
+    const parts = seg.split('\u0001').map(p =>
+      p.replace(/[\p{Extended_Pictographic}️]/gu, '')
+       .replace(/^[\s\-–*·✓✔️>]+|^\d{1,2}[.)]\s+/g, '')
+       .replace(/^(จุดเด่น(?:สินค้า)?|รายละเอียด(?:สินค้า)?|คุณสมบัติ)\s*[:：]?\s*/,'')
+       .replace(/[\s.!]+$/,m => /\./.test(m) ? '.' : '').trim());
+    let lastPromo = -1;
+    for (const p of parts) {
+      if (p.length < 2 || /[:：]$/.test(p)) continue;
+      if (PROMO.test(p) || /^ปกติ\s*\d/.test(p)) {
+        if (lastPromo >= 0) promos[lastPromo] += ' ' + p; else lastPromo = promos.push(p) - 1;
+      } else splitLong(p).forEach(f => feats.push(f.replace(/(^|\s)(\D*)\.$/, (m, a, b) => /ชม$|มล$|กก$|ซม$/.test(b) ? m : a + b)));
+    }
+  }
+  return { feats: [...new Set(feats)], promos: [...new Set(promos)], ...parsePrice(text) };
+}
+
+function parsePrice(text) {
+  const N = '(\\d[\\d,]*(?:\\.\\d+)?)';
+  const no = '(?![\\d.,]*\\d)(?!\\s*(?:%|ชม|ชั่วโมง|นาที|วัน|ปี|คน|รีวิว|ชิ้น|กรัม|มล|ml|oz|ออนซ์))';
+  const hits = new Map();
+  const scan = re => { for (const m of text.matchAll(re)) { const i = m.index + m[0].indexOf(m[1]); const v = parseFloat(m[1].replace(/,/g, '')); if (v > 0) hits.set(i, v); } };
+  scan(new RegExp('฿\\s*' + N, 'g'));
+  scan(new RegExp(N + '\\s*(?:บาท|฿|\\.-|,-)', 'g'));
+  scan(new RegExp('(?:ราคา|เหลือ|ปกติ|จาก)(?:ปกติ|เต็ม|เดิม|เพียง|แค่|พิเศษ|โปรโมชั่น|โปรโมชัน|โปร|อยู่ที่|[:=\\s฿])*' + N + no, 'g'));
+  let normal = null, sale = null, plain = null;
+  for (const [i, v] of [...hits].sort((a, b) => a[0] - b[0])) {
+    const ctx = text.slice(Math.max(0, i - 18), i).split('\n').pop();
+    if (/(?:ลด|ลดเพิ่ม|ลดทันที|ส่วนลด|ขั้นต่ำ|มูลค่า|ครบ)\s*$/.test(ctx)) continue;
+    const last = re => { let k = -1; for (const m of ctx.matchAll(re)) k = m.index; return k; };
+    const a = last(/ปกติ|จาก|เต็ม|เดิม/g), b = last(/เหลือ|โปร|พิเศษ|เพียง|แค่/g);
+    if (a > b) normal ??= v; else if (b >= 0) sale ??= v; else plain ??= v;
+  }
+  sale ??= plain;
+  if (normal && sale && normal <= sale) normal = null;
+  if (!sale && normal) { sale = null; }
+  let pct = null; const pm = text.match(/(?:ลด(?:ราคา)?|ส่วนลด|โปร)\s*(?:สูงสุด\s*)?(\d{1,2})\s*%/);
+  if (pm) pct = +pm[1]; else if (normal && sale) pct = Math.round((1 - sale / normal) * 100);
+  return { normal, sale, pct: pct && pct >= 3 ? pct : null };
+}
+const baht = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+/* ---------- 3) ประเมินเวลาพูด ---------- */
+const units = s => { // นับเฉพาะตัวอักษรหลัก ไม่นับสระบน/ล่างและวรรณยุกต์
+  let n = 0; for (const ch of s) { if (/\d/.test(ch)) n += 2.2; else if (/[\p{L}]/u.test(ch)) n += 1; else if (/[.!?\n]/.test(ch)) n += 2; }
+  return n;
+};
+const CPS = 9.5; // ปรับจากการวัดเสียง th-TH จริง
+const seconds = (s, rate = 1) => units(s) / CPS / rate;
+
+/* ---------- 4) สร้างสคริปต์ ---------- */
+const STYLE = { hype:'สายป้ายยา', pain:'สายแก้ปัญหา', promo:'สายโปรโมชัน' };
+let round = -1;
+// act = คำสั่งใน CTA, place = จุดดูรายละเอียด, foot = ท้ายแคปชัน, rule = ข้อควรเช็กก่อนโพสต์
+const PLATS = {
+  shopee: { label:'Shopee Video', act:'กดตะกร้าสีส้มมุมซ้ายล่าง', place:'ในตะกร้า', foot:'👇 กดตะกร้าสีส้มมุมซ้ายล่างได้เลย', tags:['ShopeeVideo','ShopeeTH'], hype:'ป้ายยาShopee',
+    rule:'ถ้าใช้ภาพหรือเสียง AI ให้เช็กสวิตช์แจ้ง AI ก่อนโพสต์ และถาม Shopee Affiliate ว่าคลิป AI ยังได้ค่าคอมหรือไม่' },
+  tiktok: { label:'TikTok Shop', act:'กดตะกร้ามุมซ้ายล่าง', place:'ในตะกร้า', foot:'👇 กดตะกร้ามุมซ้ายล่างได้เลย', tags:['TikTokShop','TikTokShopTH'], hype:'ป้ายยา',
+    rule:'ภาพสมจริงที่สร้างด้วย AI ต้องติดป้าย AI และเช็กกฎเสียง AI ของ TikTok Shop กับเงื่อนไขของแบรนด์ก่อนโพสต์' },
+  youtube: { label:'YouTube Shorts', act:'กดดูสินค้าที่แท็กในคลิปนี้', place:'ที่สินค้าในคลิป', foot:'👇 กดดูสินค้าที่แท็กในคลิปได้เลย', tags:['Shorts','YouTubeShopping'], hype:'ป้ายยา',
+    rule:'ช่องต้องผ่านเกณฑ์ YouTube Shopping ก่อนจึงแท็กสินค้าได้ ถ้ายังไม่ผ่านให้แก้ CTA เป็นลิงก์แทน' },
+  facebook: { label:'Facebook Reels', act:'กดลิงก์ในคอมเมนต์', place:'ที่ลิงก์ในคอมเมนต์', foot:'👇 ลิงก์อยู่ในคอมเมนต์แรก', tags:['Reels','รีวิวของดี'], hype:'ป้ายยา',
+    rule:'วางลิงก์สินค้าในคอมเมนต์แรกหลังโพสต์ และติดป้าย AI ถ้าแพลตฟอร์มกำหนด' },
+  instagram: { label:'Instagram Reels', act:'กดลิงก์ที่หน้าโปรไฟล์', place:'ที่ลิงก์หน้าโปรไฟล์', foot:'👉 ลิงก์อยู่ที่หน้าโปรไฟล์', tags:['Reels','รีวิวของดี'], hype:'ป้ายยา',
+    rule:'วางลิงก์สินค้าไว้ที่หน้าโปรไฟล์ เพราะลิงก์ในคอมเมนต์และแคปชันกดไม่ได้' },
+  lazada: { label:'Lazada', act:'กดลิงก์ Lazada ในโพสต์นี้', place:'ที่ลิงก์ Lazada ', foot:'👇 กดลิงก์ Lazada ในโพสต์นี้ได้เลย', tags:['LazadaTH','LazadaAffiliate'], hype:'ป้ายยา',
+    rule:'วางลิงก์ Lazada ในโพสต์ และใช้ราคาจากหน้าสินค้า Lazada' }
+};
+
+function makeContent({ name, details, style, len, plat }) {
+  const P = PLATS[plat];
+  const c = detectCat(name), d = parseDetails(details), v = round, it = c.it;
+  const pick = (a, shift = 0) => a[(v + shift) % a.length];
+  const priceLine = d.sale
+    ? (d.normal ? `ปกติ ${baht(d.normal)} บาท ตอนนี้เหลือ ${baht(d.sale)} บาท` : `ราคา ${baht(d.sale)} บาท`)
+    : d.pct ? `ตอนนี้ลด ${d.pct}%` : '';
+  const extraPromo = (() => { const t = d.promos.join(' '); const o = [];
+    if (/ส่งฟรี/.test(t)) o.push('ส่งฟรี'); const g = t.match(/(\d)\s*แถม\s*(\d)/); if (g) o.push(`${g[1]} แถม ${g[2]}`);
+    if (/โค้ด|โค๊ด/.test(t)) o.push('มีโค้ดส่วนลด'); return o; })();
+
+  const hooks = {
+    hype: [`หยุดก่อน! ${it}ของมันต้องมี!`, `เตือนแล้วนะ ดูจบอยากได้แน่!`, `ใครยังไม่รู้จัก${it} ต้องดู!`],
+    pain: [`${c.pain}ใช่ไหม? ดูนี่เลย!`, `ใครเคยเจอบ้าง ${c.pain}!`, `เบื่อไหม? ${c.pain}!`],
+    promo: d.pct ? [`ลดแรง ${d.pct}%! ใครเล็งอยู่รีบเลย!`, `ของดีลด ${d.pct}% ห้ามเลื่อนผ่าน!`, `เช็กด่วน! ลดแล้ว ${d.pct}%!`]
+      : d.sale ? [`แค่ ${baht(d.sale)} บาท ได้${it}เลย!`, `งบ ${baht(d.sale)} บาท ต้องดูคลิปนี้!`, `เช็กราคาด่วน! ${baht(d.sale)} บาท!`]
+      : [`สายคุ้มค่า ห้ามเลื่อนผ่าน!`, `เช็กโปรด่วน ก่อนตัดสินใจซื้อ!`, `อยากได้ของคุ้ม ดูตรงนี้!`]
+  };
+  const intro = {
+    hype: [`นี่เลย ${name}`, `ขอป้ายยา ${name}`, `มาดู ${name} กันชัดๆ`],
+    pain: [`ลองเปลี่ยนมาใช้ ${name}`, `ตัวช่วยคือ ${name}`, `ให้ ${name} ช่วยดูแล`],
+    promo: [`${name} ราคานี้ได้ครบ`, `จัดเลย ${name}`, `คุ้มตรงนี้ ${name}`]
+  };
+  const lead = { hype: ['จุดเด่นคือ ', 'บอกเลยว่า ', 'ที่น่าใช้คือ '], pain: ['เพราะมี', 'แก้ตรงจุดด้วย', 'จุดที่ช่วยได้คือ '], promo: ['ที่ได้แน่ๆ คือ ', 'สิ่งที่ได้คือ ', 'จุดเด่นคือ '] };
+  // "เพราะมี/ด้วย" ใช้กับวลีกริยาไม่ได้ จึงใช้คำเชื่อมกลางเมื่อจุดเด่นขึ้นต้นด้วยกริยา
+  const isVerb = f => /^(เก็บ|กัน|ใช้|ช่วย|ให้|พก|ไม่|ทำ|ล้าง|ใส่|เปิด|ปิด|ชาร์จ|ลด|เพิ่ม|ปรับ|รอง|ทน|เหมาะ|สามารถ|ดูด|ปั่น|บาง|เบา|นุ่ม|มี|ได้|ซึม|กิน|ดื่ม|พับ|ถอด|เชื่อม|ตัด|แห้ง|ง่าย)/.test(f);
+  const f1 = d.feats[0];
+  let leadW = pick(lead[style]); if (f1 && isVerb(f1) && /มี$|ด้วย$/.test(leadW)) leadW = 'จุดเด่นคือ ';
+  const ctas15 = {
+    hype: [`อยากได้ ${P.act}เลย!`, `ตำเลย! ${P.act}!`],
+    pain: [`เลิกทน ${P.act}เลย!`, `ลองเลย ${P.act}!`],
+    promo: [`รีบ${P.act}เลย!`, `เช็กโปรแล้ว${P.act}!`]
+  };
+  const ctas30 = {
+    hype: [`ใครโดนป้ายยาแล้ว ไม่ต้องคิดนาน ${P.act} ไปดูรายละเอียดกันเลย!`, `อยากได้เหมือนกันใช่ไหม ${P.act.replace('กดตะกร้า', 'กดปุ่มตะกร้า')} แล้วไปจัดกันได้เลย!`],
+    pain: [`ไม่ต้องทนกับปัญหาเดิมๆ อีกต่อไป ${P.act} ไปดูรายละเอียดได้เลย!`, `ใครกำลังเจอปัญหานี้อยู่ ${P.act.replace('กดตะกร้า', 'กดปุ่มตะกร้า')} แล้วลองดูได้เลย!`],
+    promo: [`เช็กราคาล่าสุดก่อนโปรเปลี่ยน รีบ${P.act} แล้วจัดเลย!`, `อยากได้ราคาคุ้มๆ อย่ารอช้า ${P.act.replace('กดตะกร้า', 'กดปุ่มตะกร้า')} เช็กโปรตอนนี้เลย!`]
+  };
+  const hook = pick(hooks[style]);
+  const cta = pick((len === 15 ? ctas15 : ctas30)[style]);
+
+  // เติม Body ทีละส่วนจนเต็มเวลา โดยเรียงตามความสำคัญของแต่ละสไตล์
+  let room = len * CPS - units(hook) - units(cta) - 4;
+  const parts = [];   // [ลำดับแสดง, ข้อความ]
+  const add = (order, s, force) => { const u = units(s) + 1; if (!s || (!force && u > room)) return false; room -= u; parts.push([order, s]); return true; };
+  add(0, pick(intro[style], 1), true);
+  if (f1) add(10, leadW + f1, true); else add(10, `รายละเอียดครบๆ ดูได้${P.place}เลย`, true);
+  const priceShort = d.sale ? `${d.normal ? 'เหลือ' : 'ราคา'} ${baht(d.sale)} บาท` : priceLine;   // ใช้เมื่อเวลาไม่พอ
+  if (style === 'promo' && priceLine) add(50, priceLine) || add(50, priceShort, true);
+  const link = ['แถมด้วย ', 'ไม่พอ! ', 'แล้วก็ ', 'อีกข้อคือ ', 'และ '];
+  let k = 0;
+  d.feats.slice(1).forEach((f, i) => { if (k < (len === 15 ? 2 : 6) && add(11 + i, link[k % link.length] + f)) k++; });
+  if (style !== 'promo' && priceLine) add(50, priceLine) || add(50, priceShort);
+  if (extraPromo.length) add(51, extraPromo.join(' '));
+  if (len === 30) {
+    add(40, `เหมาะ${/^(กับ|สำหรับ)/.test(c.life) ? '' : 'กับ'}${c.life}`.replace('เหมาะสำหรับ', 'เหมาะสำหรับ'));
+    add(45, { hype:'เห็นแล้วอยากมีติดบ้านไว้เลย', pain:'ให้เรื่องเดิมๆ ที่เคยกวนใจ กลายเป็นเรื่องง่ายขึ้น', promo:'เทียบกับสิ่งที่ได้ ลองคิดดูว่าคุ้มแค่ไหน' }[style]);
+    add(5, { hype:'ดูใกล้ๆ แล้วจะรู้ว่าทำไมถึงน่าใช้', pain:'เพราะเรื่องเล็กๆ ที่เจอทุกวัน มันกวนใจกว่าที่คิด', promo:'ดูให้ครบก่อน แล้วค่อยตัดสินใจ' }[style]);
+  }
+  const body = parts.sort((a, b) => a[0] - b[0]).map(p => p[1]).join(' ');
+
+  const bEnd = len === 15 ? 11 : 24;
+  const script = [
+    { key:'Hook', tag:'Hook 0-3 วิ', from:0, to:3, hint:'หยุดนิ้วคนดู', text:hook },
+    { key:'Body', tag:`Body จุดเด่นสินค้า 3-${bEnd} วิ`, from:3, to:bEnd, hint:'จุดขายตามสไตล์', text:body },
+    { key:'CTA', tag:`CTA ปิดการขาย ${bEnd}-${len} วิ`, from:bEnd, to:len, hint:'พาไปซื้อ', text:cta }
+  ];
+
+  const capHead = { hype:`🔥 ของมันต้องมี! ${name}`, pain:`💡 ${c.pain}? ให้ ${name} ช่วย`, promo:`🧡 โปรคุ้มๆ ${name}${d.pct ? ` ลด ${d.pct}%` : ''}` }[style];
+  const tag = s => '#' + s.replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  const nameTag = (name.split(/\s+/).find(w => /\p{L}/u.test(w)) || '').replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  const styleTags = { hype:[P.hype,'ของมันต้องมี'], pain:['ไอเทมแก้ปัญหา','ของดีบอกต่อ'], promo:['โปรดีบอกต่อ','ช้อปคุ้ม'] }[style];
+  const tags = [...new Set([...P.tags, ...styleTags, ...c.tags, ...(nameTag.length >= 2 && nameTag.length <= 35 ? [nameTag] : [])].map(tag))];
+  const caption = [capHead, '', ...d.feats.slice(0, 3).map(f => '✅ ' + f),
+    ...(priceLine || extraPromo.length ? ['💰 ' + [priceLine, ...extraPromo].filter(Boolean).join(' · ')] : []),
+    '', P.foot, tags.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n');
+
+  return { script, caption, scenes: makeScenes(c, name + ' ' + details, style, len), style, len, name, plat };
+}
+
+/* ---------- 5) สร้าง Prompt อังกฤษ ---------- */
+function makeScenes(c, text, style, len) {
+  const first = list => (list.find(([re]) => re.test(text)) || [])[1];
+  const material = first([[/สแตนเลส\s*316/,'316 stainless steel'],[/สแตนเลส\s*304/,'304 stainless steel'],[/สแตนเลส|สเตนเลส/,'stainless steel'],[/หนังแท้/,'genuine leather'],[/หนัง\s*PU/i,'PU leather'],[/ผ้าฝ้าย|คอตตอน|cotton/i,'soft cotton'],[/ไนลอน/,'nylon'],[/ไม้ไผ่/,'bamboo'],[/ไม้(?:สัก|โอ๊ค|จริง|แท้)/,'natural wood'],[/ซิลิโคน/,'silicone'],[/เซรามิก/,'ceramic'],[/อลูมิเนียม|อะลูมิเนียม/,'aluminum'],[/ไมโครไฟเบอร์/,'microfiber']]);
+  const colors = [['ดำ','black'],['ขาว','white'],['ชมพู','pink'],['แดง','red'],['ฟ้า','sky blue'],['น้ำเงิน','navy blue'],['เขียว','green'],['เหลือง','yellow'],['ม่วง','purple'],['เทา','gray'],['ครีม','cream'],['น้ำตาล','brown']].filter(([t]) => text.includes('สี' + t));
+  const generic = c === GENERIC;
+  const prod = generic ? 'the product shown in the reference image' : ['the', colors.length === 1 ? colors[0][1] : '', material || '', c.en, 'from the reference image'].filter(Boolean).join(' ');
+  const cues = [[/เก็บความเย็น|เก็บเย็น|เย็นนาน/,'clear ice cubes and fine cold condensation droplets'],[/กันน้ำ/,'water droplets beading and rolling off the surface'],[/กันหก|กันรั่ว|ไม่รั่ว|ไม่หก/,'a tilt of the product with no liquid spilling'],[/ไร้สาย|บลูทูธ|bluetooth/i,'a clean cable-free setup'],[/นุ่ม/,'fingers gently pressing the soft material'],[/น้ำหนักเบา|เบา(?:มาก|หวิว)/,'the product lifted effortlessly with one hand'],[/พกพา|พกง่าย/,'its compact, portable size'],[/พับ/,'the folding mechanism moving smoothly']].filter(([re]) => re.test(text)).map(x => x[1]);
+  const look = {
+    hype:  { mood:'energetic, vibrant and desirable mood', cam:'fast cinematic push-in that settles into a smooth slow-motion orbit', light:'glossy key light with warm orange rim light' },
+    pain:  { mood:'relatable mood that shifts from dull to bright and relieved', cam:'slow dolly-in from a slightly cluttered, muted background to a clean hero composition', light:'cool flat light transitioning to warm natural daylight' },
+    promo: { mood:'bold, upbeat commercial mood', cam:'punchy low-angle reveal with a confident slide and a crisp stop, leaving clean negative space at the top for a price overlay', light:'bright high-key lighting on a clean orange and white backdrop' }
+  }[style];
+  const dur = len === 15 ? 6 : 10;   // Veo 3.1 Lite มี 4/6/8 วิ, Omni 1.2 Flash ได้ถึง 10 วิ
+  const keep = 'Keep the exact shape, proportions, color, label and logo of the product consistent with the reference image. No added text, no subtitles, no watermark, no warping, no extra objects merging into the product.';
+  const tech = `Vertical 9:16, ${dur} seconds, photorealistic, 4K detail, 24fps film look`;
+  return [
+    { title:'Scene 1', sub:'Opening Shot', text:`Image-to-video. Cinematic opening hero shot of ${prod}, centered on ${style === 'promo' ? 'a glossy display podium' : c.set}. Camera: ${look.cam}. Lighting: ${look.light}. Subtle floating particles, shallow depth of field, ${look.mood}. ${keep} ${tech}.` },
+    { title:'Scene 2', sub:'Detail & Texture', text:`Image-to-video. Extreme macro close-up of ${prod}, revealing ${generic ? c.detail : `${c.detail}${material ? ` in premium ${material}` : ''}`}. ${cues[0] ? `Show ${cues[0]}. ` : ''}Camera: slow 100mm macro slide with a gentle rack focus across the details. Lighting: soft side light sweeping over the surface to bring out texture and highlights, creamy bokeh, premium and tactile mood. ${keep} ${tech}.` },
+    { title:'Scene 3', sub:'Lifestyle Use', text:`Image-to-video. Authentic lifestyle scene. ${c.use}. The item is ${prod}.${cues[1] ? ` Naturally show ${cues[1]}.` : ''} Camera: handheld medium shot with subtle natural movement, moving into a closer shot of the hands and the product. Lighting: warm natural daylight, realistic skin tones, ${style === 'pain' ? 'calm and relieved mood' : style === 'promo' ? 'cheerful, satisfied mood' : 'fun, spontaneous social-media mood'}. Natural hands with five fingers, realistic physics. ${keep} ${tech}.` }
+  ];
+}
+
+/* ---------- 6) บทพูดคลีน ---------- */
+const cleanSpeech = s => s.replace(/\[[^\]]*\]/g, '').replace(/[\p{Extended_Pictographic}️]/gu, '')
+  .replace(/ชม\./g, 'ชั่วโมง').replace(/มล\./g, 'มิลลิลิตร').replace(/ซม\./g, 'เซนติเมตร').replace(/กก\./g, 'กิโลกรัม')
+  .replace(/฿\s*([\d,.]+)/g, '$1 บาท').replace(/(\d)\s*%/g, '$1 เปอร์เซ็นต์').replace(/(\d),(?=\d{3})/g, '$1')
+  .replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim();
+
+/* ---------- 7) แสดงผล ---------- */
+let current = null;
+const scriptText = () => current.script.map(p => `[${p.tag}]\n${p.text}`).join('\n\n');
+
+function render(r) {
+  current = r;
+  $('meta').textContent = `${PLATS[r.plat].label} · ${STYLE[r.style]} · ${r.len} วินาที · ${r.name}`;
+  const tones = ['bg-orange-700 text-white', 'bg-orange-200 text-orange-950', 'bg-stone-800 text-white'];
+  $('timeline').replaceChildren(...r.script.map((p, i) => {
+    const n = el('div', `flex items-center justify-center whitespace-nowrap ${tones[i]}`, p.key);
+    n.style.flex = `${p.to - p.from} 1 0`; n.style.minWidth = '3rem'; return n;
+  }));
+  $('script').replaceChildren(...r.script.map(p => {
+    const row = el('div', 'grid gap-1 py-4 sm:grid-cols-[215px_1fr] sm:gap-4');
+    const left = el('div');
+    left.append(el('b', 'block text-sm text-orange-800', `[${p.tag}]`), el('span', 'text-xs text-stone-600', p.hint));
+    row.append(left, el('p', 'min-w-0 break-words text-lg leading-relaxed text-stone-900', p.text));
+    return row;
+  }));
+  $('caption').textContent = r.caption;
+  $('voice').value = cleanSpeech(scriptText());
+  $('scenes').replaceChildren(...r.scenes.map(s => {
+    const box = el('section', 'flex min-w-0 flex-col rounded-xl border border-orange-200 p-4');
+    const h = el('h3', 'font-bold text-stone-900', s.title + ' ');
+    h.append(el('span', 'block text-sm font-semibold text-orange-800', s.sub));
+    const p = el('p', 'mt-2 flex-1 break-words text-sm leading-relaxed text-stone-700', s.text); p.lang = 'en';
+    const b = el('button', 'btn-line mt-4 w-full', 'คัดลอก Prompt'); b.type = 'button';
+    b.setAttribute('aria-label', `คัดลอก Prompt ${s.title}`);
+    b.addEventListener('click', () => copy(s.text, `คัดลอก Prompt ${s.title} แล้ว`));
+    box.append(h, p, b); return box;
+  }));
+  $('sceneTip').textContent = r.len === 15
+    ? 'Google Flow: เลือก Veo 3.1 Lite, 9:16, 6 วินาที ทั้ง 3 ฉากรวม 18 วินาที แล้วตัดให้เหลือ 15 วินาทีใน CapCut'
+    : 'Google Flow: เลือก Omni 1.2 Flash, 10 วินาที ทั้ง 3 ฉากรวม 30 วินาที ตรวจสัดส่วนภาพและเครดิตก่อนกดสร้าง';
+  $('rule').textContent = `${PLATS[r.plat].label}: ${PLATS[r.plat].rule}`;
+  updateEst();
+}
+function updateEst() {
+  if (!current) return;
+  const s = seconds(cleanSpeech($('voice').value), +$('rate').value), over = s > current.len * 1.07;
+  $('est').textContent = `พูดประมาณ ${Math.round(s)} / ${current.len} วินาที${over ? ' เกินเวลา ลองตัดคำหรือเร่งความเร็ว' : ''}`;
+  $('est').classList.toggle('text-red-700', over); $('est').classList.toggle('text-green-800', !over);
+}
+
+/* ---------- 8) Toast + Copy ---------- */
+function toast(msg, bad) {
+  const t = el('div', `toast ${bad ? 'bg-red-800' : 'bg-stone-900'}`, (bad ? '' : '✓ ') + msg);
+  $('toasts').append(t);
+  while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+  setTimeout(() => t.remove(), bad ? 5000 : 2600);
+}
+async function copy(text, msg) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch {
+    const a = el('textarea'); a.value = text; a.readOnly = true; a.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    const back = document.activeElement; document.body.append(a); a.select(); a.setSelectionRange(0, text.length);
+    try { ok = document.execCommand('copy'); } catch {}
+    a.remove(); back?.focus?.({ preventScroll: true });
+  }
+  ok ? toast(msg) : toast('คัดลอกไม่สำเร็จ ลองเลือกข้อความแล้วกด Ctrl+C', true);
+}
+
+/* ---------- 9) เสียงพากย์ ---------- */
+const synth = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window ? window.speechSynthesis : null;
+let run = 0, speaking = false, keep = null, thVoice = null, pos = 0;
+function loadVoices() {
+  if (!synth) return;
+  const all = synth.getVoices(), th = all.filter(v => /^th([-_]|$)/i.test(v.lang));
+  thVoice = th.find(v => /natural|online|google|premium/i.test(v.name)) || th[0] || null;
+  note(all.length && !th.length ? 'ไม่พบเสียงภาษาไทยในเครื่องนี้ เสียงอาจเงียบหรือเพี้ยน ลองเปิดด้วย Microsoft Edge หรือเพิ่มเสียงไทยในการตั้งค่าภาษาของเครื่อง' : '');
+}
+function note(t) { $('voiceNote').textContent = t; $('voiceNote').classList.toggle('hidden', !t); }
+function setSpeaking(on) { speaking = on; $('stop').disabled = !on; $('play').disabled = on; }
+function stopSpeech() { run++; keep = null; if (synth) synth.cancel(); setSpeaking(false); }
+
+// แบ่งเป็นท่อนสั้น เพราะ Chrome ตัดเสียงเมื่อข้อความยาวเกินราว 15 วินาที
+function chunks(text) {
+  const out = [];
+  for (const line of text.split(/\n+|(?<=[!?])\s+/)) {
+    let cur = '';
+    for (const w of line.trim().split(/\s+/)) {
+      if (cur && (cur + ' ' + w).length > 130) { out.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w;
+      while (cur.length > 160) { out.push(cur.slice(0, 160)); cur = cur.slice(160); }
+    }
+    if (cur) out.push(cur);
+  }
+  return out;
+}
+function speak(from = 0) {
+  if (!synth) { toast('เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง', true); return; }
+  const list = chunks(cleanSpeech($('voice').value));
+  if (!list.length) { toast('ยังไม่มีบทพูดให้ฟัง', true); return; }
+  stopSpeech(); loadVoices(); setSpeaking(true);
+  const id = run; let started = false;
+  const next = i => {
+    if (id !== run) return;
+    if (i >= list.length) { setSpeaking(false); keep = null; pos = 0; return; }
+    pos = i;
+    const u = new SpeechSynthesisUtterance(list[i]); keep = u;   // เก็บ reference กัน GC ทำให้ onend ไม่ทำงาน
+    u.lang = 'th-TH'; if (thVoice) u.voice = thVoice; u.rate = +$('rate').value;
+    u.onstart = () => { started = true; };
+    u.onend = () => next(i + 1);
+    u.onerror = e => { if (id !== run) return; stopSpeech(); if (!/interrupted|canceled/.test(e.error)) toast('เล่นเสียงไม่สำเร็จ ลองใช้ Edge หรือ TTSMaker แทน', true); };
+    synth.speak(u);
+  };
+  setTimeout(() => next(from), 60);                              // เว้นหลัง cancel() ให้เบราว์เซอร์เคลียร์คิว
+  setTimeout(() => { if (id === run && speaking && !started) { stopSpeech(); toast('เล่นเสียงไม่ได้ในหน้านี้ ลองเปิดไฟล์ด้วย Edge หรือใช้ TTSMaker', true); } }, 6000);
+}
+if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); window.addEventListener('pagehide', stopSpeech); }
+else note('เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง ใช้ปุ่ม TTSMaker แทนได้');
+
+$('play').addEventListener('click', () => speak());
+$('stop').addEventListener('click', stopSpeech);
+$('rate').addEventListener('input', () => { $('rateOut').textContent = (+$('rate').value).toFixed(2) + 'x'; updateEst(); });
+$('rate').addEventListener('change', () => { if (speaking) speak(pos); });
+$('voice').addEventListener('input', () => { if (speaking) stopSpeech(); updateEst(); });
+$('copyScript').addEventListener('click', () => copy(scriptText(), 'คัดลอกสคริปต์แล้ว'));
+$('copyCaption').addEventListener('click', () => copy(current.caption, 'คัดลอกแคปชันแล้ว'));
+$('copyVoice').addEventListener('click', () => copy(cleanSpeech($('voice').value), 'คัดลอกบทพูดแล้ว'));
+
+/* ---------- 10) ฟอร์ม ---------- */
+const SAMPLES = [
+  { name:'แก้วเก็บความเย็นสแตนเลส 304', details:'เก็บความเย็นได้นาน 24 ชม.\nสแตนเลส 304 Food Grade\nฝาปิดกันหก พกในรถได้\nความจุ 30 ออนซ์\nมีหูจับถนัดมือ ล้างง่าย\nราคาปกติ 590 บาท ลดเหลือ 259 บาท ส่งฟรี' },
+  { name:'หูฟังบลูทูธไร้สาย', details:'แบตใช้งานได้ 30 ชั่วโมง\nกันน้ำระดับ IPX5\nเชื่อมต่อ Bluetooth 5.3\nน้ำหนักเบา ใส่สบาย\nราคาปกติ 890 บาท ลดเหลือ 399 บาท' },
+  { name:'ไม้ถูพื้นแบบรีดน้ำในตัว', details:'ไม่ต้องก้มบิดผ้า\nหัวหมุนได้ 360 องศา\nผ้าไมโครไฟเบอร์ถอดซักได้\nเหมาะกับทุกพื้นผิว\nโปรวันนี้ 1 แถม 1 ราคา 299 บาท' }
+];
+let si = 0;
+function nameError(on) {
+  $('nameErr').classList.toggle('hidden', !on); $('name').setAttribute('aria-invalid', on); $('name').classList.toggle('border-red-600', on);
+}
+$('btnSample').addEventListener('click', () => {
+  const s = SAMPLES[si++ % SAMPLES.length]; $('name').value = s.name; $('details').value = s.details; nameError(false);
+  toast('ใส่ข้อมูลตัวอย่างแล้ว');
+});
+$('name').addEventListener('input', () => nameError(false));
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('name').value.trim().replace(/\s+/g, ' ');
+  if (!name) { nameError(true); $('name').focus(); return; }
+  if ($('btnGen').disabled) return;
+  stopSpeech(); round++;
+  const val = n => document.querySelector(`input[name=${n}]:checked`).value;
+  const input = { name, details: $('details').value.trim(), plat: val('plat'), style: val('style'), len: +val('len') };
+  $('btnGen').disabled = true;
+  $('empty').classList.add('hidden'); $('results').classList.add('hidden'); $('loading').classList.remove('hidden');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!matchMedia('(min-width:1024px)').matches || $('out').getBoundingClientRect().top < 0) $('out').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  setTimeout(() => {
+    try { render(makeContent(input)); $('results').classList.remove('hidden'); toast('สร้างคอนเทนต์ครบทั้ง 3 ชุดแล้ว'); }
+    catch (err) { console.error(err); $('empty').classList.remove('hidden'); toast('สร้างไม่สำเร็จ ลองแก้ข้อมูลแล้วกดใหม่', true); }
+    finally { $('loading').classList.add('hidden'); $('btnGen').disabled = false; }
+  }, 450);
+});
+})();
+</script>
+</body>
+</html>
