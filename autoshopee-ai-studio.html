@@ -145,6 +145,11 @@
       <article class="panel p-5 sm:p-6">
         <h2 class="text-lg font-bold text-stone-900">ชุดคำสั่งสร้างวิดีโอ AI</h2>
         <p class="text-sm text-stone-600">ใช้คู่กับรูปสินค้าจริงใน Kling AI หรือ Google Flow (Image-to-Video)</p>
+        <div class="mt-3 flex flex-wrap gap-2" role="group" aria-label="ภาษาของ Prompt">
+          <button type="button" id="langTh" class="btn-main" aria-pressed="true">ภาษาไทย</button>
+          <button type="button" id="langEn" class="btn-line" aria-pressed="false">English</button>
+        </div>
+        <p id="langTip" class="mt-2 text-sm text-stone-600"></p>
         <p id="sceneTip" class="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900"></p>
         <div id="scenes" class="mt-4 grid gap-4 xl:grid-cols-3"></div>
         <a href="https://www.capcut.com" target="_blank" rel="noopener noreferrer" class="btn-main mt-5 w-full">เปิด CapCut Web เพื่อตัดต่อ ↗</a>
@@ -378,26 +383,56 @@ function makeContent({ name, details, style, len, plat }) {
   return { script, caption, scenes: makeScenes(c, name + ' ' + details, style, len), style, len, name, plat };
 }
 
-/* ---------- 5) สร้าง Prompt อังกฤษ ---------- */
+/* ---------- 5) สร้าง Prompt ไทย/อังกฤษ ---------- */
+// คำไทยของแต่ละหมวด (key = en ของหมวด): [ชื่อ, ฉาก, รายละเอียด, การใช้งาน]
+const TH = {
+  'insulated drink tumbler':['แก้วเก็บอุณหภูมิ', 'โต๊ะคาเฟ่ที่มีแสงแดดยามเช้านุ่มๆ', 'ขอบแก้ว ซีลฝาปิด และผิวของตัวแก้ว', 'พนักงานออฟฟิศคนไทยหยิบแก้วจากโต๊ะขึ้นมาจิบแล้วยิ้ม จากนั้นวางแก้วลงในช่องวางแก้วในรถ'],
+  'skincare product':['ผลิตภัณฑ์บำรุงผิว', 'โต๊ะเครื่องแป้งหินอ่อนสะอาดตา มีแสงนุ่มจากหน้าต่าง', 'ผิวของบรรจุภัณฑ์ และเนื้อผลิตภัณฑ์เนียนๆ ที่ไหลวนบนแผ่นกระจก', 'หญิงสาวชาวไทยในห้องน้ำสว่าง แตะผลิตภัณฑ์เล็กน้อยลงบนแก้มหน้ากระจก แล้วยิ้มอย่างเป็นธรรมชาติ'],
+  'makeup product':['เครื่องสำอาง', 'โต๊ะเครื่องแป้งโทนพาสเทล มีเงาสะท้อนวาว', 'ผิวของตลับ เม็ดสี และเนื้อละเอียดของผลิตภัณฑ์', 'หญิงสาวชาวไทยแต่งหน้าด้วยผลิตภัณฑ์นี้ที่หน้ากระจก หันมามองกล้องแล้วยิ้มอย่างมั่นใจ'],
+  'personal audio device':['อุปกรณ์ฟังเสียง', 'โต๊ะสีเข้ม มีแสงขอบโทนอุ่นบางๆ', 'ผิวด้าน รอยต่อที่เรียบร้อย และปุ่มควบคุม', 'คนไทยวัยทำงานใช้อุปกรณ์ฟังเสียงบนชานชาลารถไฟฟ้า ผ่อนคลายและโยกหัวเบาๆ ตามจังหวะเพลง'],
+  'mobile phone accessory':['อุปกรณ์เสริมมือถือ', 'โต๊ะทำงานสมัยใหม่เรียบง่าย มีแสงนุ่มไล่เฉด', 'ผิวสินค้า ขอบ และจุดเชื่อมต่อ', 'ฟรีแลนซ์ชาวไทยในคาเฟ่หยิบอุปกรณ์มาใช้กับสมาร์ตโฟน แล้วทำงานต่ออย่างสบายๆ'],
+  'pair of shoes':['รองเท้า', 'พื้นสตูดิโอสะอาด มีแสงคมชัดจากทิศทางเดียว', 'รอยเย็บ ลายพื้นรองเท้า และวัสดุส่วนบน', 'คนไทยวัยหนุ่มสาวสวมรองเท้าที่หน้าประตู แล้วเดินไปตามทางเท้าในเมือง กล้องมุมต่ำเคลื่อนตามเท้า'],
+  'bag':['กระเป๋า', 'ฉากสตูดิโอสีกลาง มีแสงนุ่มดูหรู', 'รอยเย็บ อะไหล่ซิป และลายเนื้อวัสดุ', 'คนไทยวัยหนุ่มสาวใส่ของใช้ประจำวันลงกระเป๋า สะพายแล้วเดินออกไปบนถนนที่สว่างสดใส'],
+  'clothing item':['เสื้อผ้า', 'สตูดิโอสว่างเรียบง่าย มีลมพัดเบาๆ', 'ลายทอ รอยเย็บ และการทิ้งตัวของเนื้อผ้า', 'นางแบบหรือนายแบบชาวไทยสวมเสื้อผ้าชุดนี้ จัดชุดอย่างเป็นธรรมชาติ แล้วเดินเล่นในคาเฟ่สว่าง'],
+  'kitchen product':['เครื่องครัว', 'เคาน์เตอร์ครัวสมัยใหม่โทนอุ่น มีวัตถุดิบสดวางอยู่', 'ผิวสินค้า ขอบ และด้ามจับ', 'คนไทยทำอาหารในครัวที่สว่าง ใช้สินค้านี้เตรียมอาหารสดด้วยท่าทางคล่องแคล่วเป็นธรรมชาติ'],
+  'home cleaning product':['อุปกรณ์ทำความสะอาดบ้าน', 'ห้องนั่งเล่นสว่างเป็นระเบียบ มีแสงกลางวันสะอาดตา', 'ส่วนที่ใช้งาน วัสดุ และงานประกอบ', 'เจ้าของบ้านชาวไทยใช้สินค้านี้ทำความสะอาดพื้นที่ในบ้านจริง ปาดครั้งเดียวต่อเนื่องจนเห็นพื้นผิวสะอาดเรียบร้อย'],
+  'wellness product':['ผลิตภัณฑ์ดูแลสุขภาพ', 'เคาน์เตอร์ครัวสดใส มีแสงยามเช้า', 'ผิวบรรจุภัณฑ์ ฉลาก และเนื้อสัมผัสของสิ่งที่อยู่ข้างใน', 'คนไทยวัยหนุ่มสาวเตรียมผลิตภัณฑ์พร้อมน้ำหนึ่งแก้วในช่วงเช้าที่ผ่อนคลาย'],
+  'food product':['อาหารหรือเครื่องดื่ม', 'โต๊ะไม้สไตล์รัสติก มีแสงอุ่นชวนหิว', 'เนื้อสัมผัสชวนกิน เศษเล็กๆ ของอาหาร และผิวบรรจุภัณฑ์', 'คนไทยวัยหนุ่มสาวเปิดซอง ชิมคำแรก แล้วแสดงสีหน้ามีความสุขจากใจจริง'],
+  'fan':['พัดลม', 'ห้องโปร่งสว่าง มีผ้าม่านขยับเบาๆ', 'ใบพัด ตะแกรง และปุ่มควบคุม', 'คนไทยวัยหนุ่มสาวเปิดพัดลมในวันที่อากาศร้อน ผมปลิวเบาๆ ตามลม สีหน้าดูสบายขึ้น'],
+  'hair care product':['ผลิตภัณฑ์ดูแลผม', 'ชั้นวางในห้องน้ำสว่าง มีเงาสะท้อนนุ่มๆ', 'ผิวสินค้า ขอบ และส่วนที่ใช้งาน', 'หญิงสาวชาวไทยใช้ผลิตภัณฑ์กับผมหน้ากระจก แล้วใช้นิ้วสางผมและยิ้ม'],
+  'home living product':['ของใช้ในบ้าน', 'ห้องมินิมอลอบอุ่น มีแสงสีทอง', 'วัสดุ รอยต่อ และพื้นผิวสินค้า', 'คนไทยวัยหนุ่มสาวใช้สินค้าในห้องนอนหรือห้องนั่งเล่นที่อบอุ่น แล้วเอนตัวพักผ่อนอย่างสบาย'],
+  'pet product':['สินค้าสำหรับสัตว์เลี้ยง', 'มุมบ้านอบอุ่นที่มีแสงแดด', 'วัสดุ รอยต่อ และผิวสินค้า', 'เจ้าของสัตว์เลี้ยงชาวไทยใช้สินค้าที่บ้าน ขณะที่สัตว์เลี้ยงเดินเข้ามาดูด้วยความสนใจและชอบใจ'],
+  'product shown in the reference image':['สินค้า', 'ฉากสตูดิโอเรียบสะอาด มีแสงนุ่ม', 'วัสดุ ขอบ และผิวของสินค้า', 'คนไทยวัยหนุ่มสาวหยิบสินค้าขึ้นมาใช้อย่างเป็นธรรมชาติในบ้านที่สว่าง']
+};
 function makeScenes(c, text, style, len) {
-  const first = list => (list.find(([re]) => re.test(text)) || [])[1];
-  const material = first([[/สแตนเลส\s*316/,'316 stainless steel'],[/สแตนเลส\s*304/,'304 stainless steel'],[/สแตนเลส|สเตนเลส/,'stainless steel'],[/หนังแท้/,'genuine leather'],[/หนัง\s*PU/i,'PU leather'],[/ผ้าฝ้าย|คอตตอน|cotton/i,'soft cotton'],[/ไนลอน/,'nylon'],[/ไม้ไผ่/,'bamboo'],[/ไม้(?:สัก|โอ๊ค|จริง|แท้)/,'natural wood'],[/ซิลิโคน/,'silicone'],[/เซรามิก/,'ceramic'],[/อลูมิเนียม|อะลูมิเนียม/,'aluminum'],[/ไมโครไฟเบอร์/,'microfiber']]);
+  const first = list => (list.find(([re]) => re.test(text)) || []).slice(1);
+  const [material, materialTh] = first([[/สแตนเลส\s*316/,'316 stainless steel','สแตนเลส 316'],[/สแตนเลส\s*304/,'304 stainless steel','สแตนเลส 304'],[/สแตนเลส|สเตนเลส/,'stainless steel','สแตนเลส'],[/หนังแท้/,'genuine leather','หนังแท้'],[/หนัง\s*PU/i,'PU leather','หนัง PU'],[/ผ้าฝ้าย|คอตตอน|cotton/i,'soft cotton','ผ้าฝ้ายนุ่ม'],[/ไนลอน/,'nylon','ไนลอน'],[/ไม้ไผ่/,'bamboo','ไม้ไผ่'],[/ไม้(?:สัก|โอ๊ค|จริง|แท้)/,'natural wood','ไม้ธรรมชาติ'],[/ซิลิโคน/,'silicone','ซิลิโคน'],[/เซรามิก/,'ceramic','เซรามิก'],[/อลูมิเนียม|อะลูมิเนียม/,'aluminum','อะลูมิเนียม'],[/ไมโครไฟเบอร์/,'microfiber','ไมโครไฟเบอร์']]);
   const colors = [['ดำ','black'],['ขาว','white'],['ชมพู','pink'],['แดง','red'],['ฟ้า','sky blue'],['น้ำเงิน','navy blue'],['เขียว','green'],['เหลือง','yellow'],['ม่วง','purple'],['เทา','gray'],['ครีม','cream'],['น้ำตาล','brown']].filter(([t]) => text.includes('สี' + t));
   const generic = c === GENERIC;
   const prod = generic ? 'the product shown in the reference image' : ['the', colors.length === 1 ? colors[0][1] : '', material || '', c.en, 'from the reference image'].filter(Boolean).join(' ');
-  const cues = [[/เก็บความเย็น|เก็บเย็น|เย็นนาน/,'clear ice cubes and fine cold condensation droplets'],[/กันน้ำ/,'water droplets beading and rolling off the surface'],[/กันหก|กันรั่ว|ไม่รั่ว|ไม่หก/,'a tilt of the product with no liquid spilling'],[/ไร้สาย|บลูทูธ|bluetooth/i,'a clean cable-free setup'],[/นุ่ม/,'fingers gently pressing the soft material'],[/น้ำหนักเบา|เบา(?:มาก|หวิว)/,'the product lifted effortlessly with one hand'],[/พกพา|พกง่าย/,'its compact, portable size'],[/พับ/,'the folding mechanism moving smoothly']].filter(([re]) => re.test(text)).map(x => x[1]);
+  const cues = [[/เก็บความเย็น|เก็บเย็น|เย็นนาน/,'clear ice cubes and fine cold condensation droplets','น้ำแข็งใสและหยดน้ำเย็นละเอียดที่เกาะผิว'],[/กันน้ำ/,'water droplets beading and rolling off the surface','หยดน้ำที่กลิ้งไหลออกจากผิวสินค้า'],[/กันหก|กันรั่ว|ไม่รั่ว|ไม่หก/,'a tilt of the product with no liquid spilling','การเอียงสินค้าโดยไม่มีน้ำหก'],[/ไร้สาย|บลูทูธ|bluetooth/i,'a clean cable-free setup','การใช้งานแบบไร้สาย ไม่มีสายเกะกะ'],[/นุ่ม/,'fingers gently pressing the soft material','นิ้วที่กดลงบนวัสดุนุ่มเบาๆ'],[/น้ำหนักเบา|เบา(?:มาก|หวิว)/,'the product lifted effortlessly with one hand','การยกสินค้าด้วยมือเดียวอย่างง่ายดาย'],[/พกพา|พกง่าย/,'its compact, portable size','ขนาดกะทัดรัดพกพาง่าย'],[/พับ/,'the folding mechanism moving smoothly','กลไกการพับที่ขยับอย่างลื่นไหล']].filter(([re]) => re.test(text)).map(x => ({ en:x[1], th:x[2] }));
+  const [nameTh, setTh, detailTh, useTh] = TH[c.en];
+  const prodTh = nameTh + (generic ? '' : (materialTh ? ' วัสดุ' + materialTh : '') + (colors.length === 1 ? ' สี' + colors[0][0] : '')) + ' ตามรูปอ้างอิง';
   const look = {
-    hype:  { mood:'energetic, vibrant and desirable mood', cam:'fast cinematic push-in that settles into a smooth slow-motion orbit', light:'glossy key light with warm orange rim light' },
-    pain:  { mood:'relatable mood that shifts from dull to bright and relieved', cam:'slow dolly-in from a slightly cluttered, muted background to a clean hero composition', light:'cool flat light transitioning to warm natural daylight' },
-    promo: { mood:'bold, upbeat commercial mood', cam:'punchy low-angle reveal with a confident slide and a crisp stop, leaving clean negative space at the top for a price overlay', light:'bright high-key lighting on a clean orange and white backdrop' }
+    hype:  { mood:'energetic, vibrant and desirable mood', cam:'fast cinematic push-in that settles into a smooth slow-motion orbit', light:'glossy key light with warm orange rim light',
+             moodTh:'อารมณ์มีพลัง สดใส ชวนอยากได้', camTh:'ดันเข้าหาสินค้าอย่างรวดเร็ว แล้วโคจรรอบสินค้าแบบสโลว์โมชันลื่นๆ', lightTh:'ไฟหลักเงาวาว มีแสงขอบสีส้มอุ่น' },
+    pain:  { mood:'relatable mood that shifts from dull to bright and relieved', cam:'slow dolly-in from a slightly cluttered, muted background to a clean hero composition', light:'cool flat light transitioning to warm natural daylight',
+             moodTh:'อารมณ์เข้าถึงง่าย เปลี่ยนจากหม่นเป็นสดใสโล่งใจ', camTh:'ดอลลี่เข้าช้าๆ จากฉากหลังสีหม่นที่รกเล็กน้อย ไปสู่ภาพสินค้าที่สะอาดตา', lightTh:'แสงเย็นเรียบค่อยๆ เปลี่ยนเป็นแสงธรรมชาติโทนอุ่น' },
+    promo: { mood:'bold, upbeat commercial mood', cam:'punchy low-angle reveal with a confident slide and a crisp stop, leaving clean negative space at the top for a price overlay', light:'bright high-key lighting on a clean orange and white backdrop',
+             moodTh:'อารมณ์โฆษณาที่ชัดเจน คึกคัก', camTh:'เปิดตัวจากมุมต่ำอย่างมีพลัง เลื่อนอย่างมั่นใจแล้วหยุดคมๆ เว้นพื้นที่ว่างด้านบนไว้ใส่ราคา', lightTh:'แสงสว่างสดใสบนฉากหลังสีส้มขาวสะอาดตา' }
   }[style];
   const dur = len === 15 ? 6 : 10;   // Veo 3.1 Lite มี 4/6/8 วิ, Omni 1.2 Flash ได้ถึง 10 วิ
   const keep = 'Keep the exact shape, proportions, color, label and logo of the product consistent with the reference image. No added text, no subtitles, no watermark, no warping, no extra objects merging into the product.';
   const tech = `Vertical 9:16, ${dur} seconds, photorealistic, 4K detail, 24fps film look`;
+  const keepTh = 'รักษารูปทรง สัดส่วน สี ฉลาก และโลโก้ของสินค้าให้ตรงกับรูปอ้างอิงทุกประการ ไม่เพิ่มตัวหนังสือ ไม่มีซับไตเติล ไม่มีลายน้ำ ภาพไม่บิดเบี้ยว ไม่มีวัตถุอื่นหลอมรวมกับสินค้า';
+  const techTh = `วิดีโอแนวตั้ง 9:16 ยาว ${dur} วินาที สมจริงเหมือนภาพถ่าย รายละเอียดระดับ 4K ลุคภาพยนตร์ 24fps`;
   return [
-    { title:'Scene 1', sub:'Opening Shot', text:`Image-to-video. Cinematic opening hero shot of ${prod}, centered on ${style === 'promo' ? 'a glossy display podium' : c.set}. Camera: ${look.cam}. Lighting: ${look.light}. Subtle floating particles, shallow depth of field, ${look.mood}. ${keep} ${tech}.` },
-    { title:'Scene 2', sub:'Detail & Texture', text:`Image-to-video. Extreme macro close-up of ${prod}, revealing ${generic ? c.detail : `${c.detail}${material ? ` in premium ${material}` : ''}`}. ${cues[0] ? `Show ${cues[0]}. ` : ''}Camera: slow 100mm macro slide with a gentle rack focus across the details. Lighting: soft side light sweeping over the surface to bring out texture and highlights, creamy bokeh, premium and tactile mood. ${keep} ${tech}.` },
-    { title:'Scene 3', sub:'Lifestyle Use', text:`Image-to-video. Authentic lifestyle scene. ${c.use}. The item is ${prod}.${cues[1] ? ` Naturally show ${cues[1]}.` : ''} Camera: handheld medium shot with subtle natural movement, moving into a closer shot of the hands and the product. Lighting: warm natural daylight, realistic skin tones, ${style === 'pain' ? 'calm and relieved mood' : style === 'promo' ? 'cheerful, satisfied mood' : 'fun, spontaneous social-media mood'}. Natural hands with five fingers, realistic physics. ${keep} ${tech}.` }
+    { title:'Scene 1', sub:'Opening Shot', en:`Image-to-video. Cinematic opening hero shot of ${prod}, centered on ${style === 'promo' ? 'a glossy display podium' : c.set}. Camera: ${look.cam}. Lighting: ${look.light}. Subtle floating particles, shallow depth of field, ${look.mood}. ${keep} ${tech}.`,
+      th:`สร้างวิดีโอจากรูปภาพ ฉากเปิดตัวแบบภาพยนตร์ของ${prodTh} วางเด่นกลางภาพ ฉาก: ${style === 'promo' ? 'แท่นโชว์ผิวเงา' : setTh} มุมกล้อง: ${look.camTh} แสง: ${look.lightTh} มีละอองลอยบางๆ ฉากหลังเบลอ ${look.moodTh} ${keepTh} ${techTh}` },
+    { title:'Scene 2', sub:'Detail & Texture', en:`Image-to-video. Extreme macro close-up of ${prod}, revealing ${generic ? c.detail : `${c.detail}${material ? ` in premium ${material}` : ''}`}. ${cues[0] ? `Show ${cues[0].en}. ` : ''}Camera: slow 100mm macro slide with a gentle rack focus across the details. Lighting: soft side light sweeping over the surface to bring out texture and highlights, creamy bokeh, premium and tactile mood. ${keep} ${tech}.`,
+      th:`สร้างวิดีโอจากรูปภาพ ภาพมาโครใกล้มากของ${prodTh} เผยให้เห็น${detailTh} ${cues[0] ? `แสดงให้เห็น${cues[0].th} ` : ''}มุมกล้อง: เลนส์มาโคร 100 มม. เลื่อนช้าๆ พร้อมย้ายโฟกัสอย่างนุ่มนวลผ่านรายละเอียด แสง: แสงนุ่มจากด้านข้างกวาดผ่านผิวให้เห็นพื้นผิวและไฮไลต์ โบเก้เนียน อารมณ์พรีเมียมน่าสัมผัส ${keepTh} ${techTh}` },
+    { title:'Scene 3', sub:'Lifestyle Use', en:`Image-to-video. Authentic lifestyle scene. ${c.use}. The item is ${prod}.${cues[1] ? ` Naturally show ${cues[1].en}.` : ''} Camera: handheld medium shot with subtle natural movement, moving into a closer shot of the hands and the product. Lighting: warm natural daylight, realistic skin tones, ${style === 'pain' ? 'calm and relieved mood' : style === 'promo' ? 'cheerful, satisfied mood' : 'fun, spontaneous social-media mood'}. Natural hands with five fingers, realistic physics. ${keep} ${tech}.`,
+      th:`สร้างวิดีโอจากรูปภาพ ฉากไลฟ์สไตล์สมจริง ${useTh} สินค้าคือ${prodTh} ${cues[1] ? `แสดงให้เห็น${cues[1].th}อย่างเป็นธรรมชาติ ` : ''}มุมกล้อง: ถือกล้องด้วยมือ ระยะกลาง ขยับเล็กน้อยเป็นธรรมชาติ แล้วเข้าใกล้มือและสินค้า แสง: แสงธรรมชาติโทนอุ่น สีผิวสมจริง ${style === 'pain' ? 'อารมณ์สงบโล่งใจ' : style === 'promo' ? 'อารมณ์ร่าเริงพึงพอใจ' : 'อารมณ์สนุกเป็นกันเองแบบโซเชียล'} มือเป็นธรรมชาติ มีห้านิ้ว การเคลื่อนไหวสมจริงตามหลักฟิสิกส์ ${keepTh} ${techTh}` }
   ];
 }
 
@@ -428,22 +463,36 @@ function render(r) {
   }));
   $('caption').textContent = r.caption;
   $('voice').value = cleanSpeech(scriptText());
-  $('scenes').replaceChildren(...r.scenes.map(s => {
-    const box = el('section', 'flex min-w-0 flex-col rounded-xl border border-orange-200 p-4');
-    const h = el('h3', 'font-bold text-stone-900', s.title + ' ');
-    h.append(el('span', 'block text-sm font-semibold text-orange-800', s.sub));
-    const p = el('p', 'mt-2 flex-1 break-words text-sm leading-relaxed text-stone-700', s.text); p.lang = 'en';
-    const b = el('button', 'btn-line mt-4 w-full', 'คัดลอก Prompt'); b.type = 'button';
-    b.setAttribute('aria-label', `คัดลอก Prompt ${s.title}`);
-    b.addEventListener('click', () => copy(s.text, `คัดลอก Prompt ${s.title} แล้ว`));
-    box.append(h, p, b); return box;
-  }));
+  renderScenes();
   $('sceneTip').textContent = r.len === 15
     ? 'Google Flow: เลือก Veo 3.1 Lite, 9:16, 6 วินาที ทั้ง 3 ฉากรวม 18 วินาที แล้วตัดให้เหลือ 15 วินาทีใน CapCut'
     : 'Google Flow: เลือก Omni 1.2 Flash, 10 วินาที ทั้ง 3 ฉากรวม 30 วินาที ตรวจสัดส่วนภาพและเครดิตก่อนกดสร้าง';
   $('rule').textContent = `${PLATS[r.plat].label}: ${PLATS[r.plat].rule}`;
   updateEst();
 }
+let promptLang = 'th';
+function renderScenes() {
+  const th = promptLang === 'th';
+  [['langTh', th], ['langEn', !th]].forEach(([id, on]) => {
+    $(id).className = on ? 'btn-main' : 'btn-line'; $(id).setAttribute('aria-pressed', on);
+  });
+  $('langTip').textContent = th
+    ? 'ถ้าผลลัพธ์ใน Google Flow ไม่ตรงคำสั่ง ให้ลองสลับเป็น English เพราะ Google แนะนำภาษาอังกฤษ'
+    : 'Google แนะนำให้ใช้ Prompt ภาษาอังกฤษใน Flow เพื่อผลลัพธ์ที่ดีที่สุด';
+  $('scenes').replaceChildren(...current.scenes.map(s => {
+    const text = s[promptLang];
+    const box = el('section', 'flex min-w-0 flex-col rounded-xl border border-orange-200 p-4');
+    const h = el('h3', 'font-bold text-stone-900', s.title + ' ');
+    h.append(el('span', 'block text-sm font-semibold text-orange-800', s.sub));
+    const p = el('p', 'mt-2 flex-1 break-words text-sm leading-relaxed text-stone-700', text); p.lang = promptLang;
+    const b = el('button', 'btn-line mt-4 w-full', 'คัดลอก Prompt'); b.type = 'button';
+    b.setAttribute('aria-label', `คัดลอก Prompt ${s.title}`);
+    b.addEventListener('click', () => copy(text, `คัดลอก Prompt ${s.title} แล้ว`));
+    box.append(h, p, b); return box;
+  }));
+}
+[['langTh', 'th'], ['langEn', 'en']].forEach(([id, l]) =>
+  $(id).addEventListener('click', () => { promptLang = l; if (current) renderScenes(); }));
 function updateEst() {
   if (!current) return;
   const s = seconds(cleanSpeech($('voice').value), +$('rate').value), over = s > current.len * 1.07;
