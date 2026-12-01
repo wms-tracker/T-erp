@@ -7,8 +7,8 @@ service firebase.storage {
   match /b/{bucket}/o {
 
     // helper: ตรวจว่า login แล้ว
-    // ไม่นับผู้ใช้ Anonymous (โหมด PDA ของระบบรีเทิร์นเข้าได้โดยไม่ใช้รหัสผ่าน)
-    // ต้อง Publish กฎนี้ "ก่อน" เปิด Anonymous Sign-in ใน Firebase Console
+    // ไม่นับผู้ใช้ Anonymous (กันไว้เผื่อมีการเปิด Anonymous Sign-in ในโปรเจกต์นี้ภายหลัง)
+    // ERP ไม่ได้ใช้ Anonymous — ระบบรีเทิร์นแยกไปใช้โปรเจกต์ Tong-wms แล้ว
     function isSignedIn() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }

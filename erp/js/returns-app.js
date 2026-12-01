@@ -11,14 +11,24 @@ import {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, query, where, orderBy, limit,
   onSnapshot, writeBatch, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { returnsFirebaseConfig } from "./returns-firebase-config.js";
 
-// แอป Firebase แยกชื่อ: การเข้ากะแบบไม่ใช้รหัสผ่านจะไม่ทับ session ของหน้า ERP อื่นในเบราว์เซอร์เดียวกัน
-const app = initializeApp(firebaseConfig, 'returns');
+const useEmulator = ['localhost', '127.0.0.1'].includes(location.hostname)
+  && !!(new URLSearchParams(location.search).has('emulator') || sessionStorage.getItem('useFirebaseEmulator'));
+// โหมดทดสอบใช้โปรเจกต์จำลอง (demo-*) ซึ่งต่อฐานข้อมูลจริงไม่ได้
+const config = useEmulator
+  ? { apiKey: 'demo-key', authDomain: 'demo-tong-wms.firebaseapp.com', projectId: 'demo-tong-wms' }
+  : returnsFirebaseConfig;
+if (!config?.projectId) {
+  // ไม่ถอยไปใช้ tong-erp โดยอัตโนมัติ กันข้อมูลลงผิดโปรเจกต์
+  document.getElementById('boot').textContent = '⚠ ระบบรีเทิร์นยังไม่ได้ตั้งค่าฐานข้อมูล — แอดมินต้องใส่ config ในไฟล์ erp/js/returns-firebase-config.js';
+  throw new Error('returns-firebase-config-missing');
+}
+
+const app = initializeApp(config, 'returns');
 const auth = getAuth(app);
 const db = getFirestore(app);
-if (['localhost', '127.0.0.1'].includes(location.hostname)
-    && (new URLSearchParams(location.search).has('emulator') || sessionStorage.getItem('useFirebaseEmulator'))) {
+if (useEmulator) {
   sessionStorage.setItem('useFirebaseEmulator', '1');
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8085);
@@ -132,11 +142,10 @@ async function startShift() {
 }
 
 async function googleSession(user) {
-  const exists = async (...path) => { try { return await getDoc(doc(db, ...path)); } catch { return null; } };
-  const allow = user.email ? await exists('returnAdmins', user.email) : null;
-  const profileSnap = await exists('users', user.uid);
-  const p = profileSnap?.exists() ? profileSnap.data() : null;
-  const isAdmin = !!allow?.exists() || !!(p?.active && (p.role === 'admin' || p.roles?.includes?.('admin')));
+  let isAdmin = false;
+  try {
+    isAdmin = !!user.email && (await getDoc(doc(db, 'returnAdmins', user.email))).exists();
+  } catch { /* อ่านไม่ได้ = ไม่ใช่แอดมิน */ }
   return { uid: user.uid, name: user.displayName || user.email, code: user.email || '', station: isAdmin ? 'แอดมิน' : 'คอมพิวเตอร์', mode: 'admin', isAdmin };
 }
 

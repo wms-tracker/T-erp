@@ -1,0 +1,73 @@
+// ===================================================================
+// กฎ Firestore ของระบบรับสินค้ารีเทิร์น — สำหรับโปรเจกต์ Tong-wms
+// วางที่ Firebase Console → Tong-wms → Firestore Database → Rules (ไม่ใช่ Realtime Database)
+// การ Publish จะแทนกฎทั้งชุด: ถ้า Tong-wms มีกฎของระบบอื่นอยู่ ให้คัดลอกเฉพาะส่วนในบล็อก documents ไปรวม
+//
+// ⚠ โหมด PDA เข้ากะแบบไม่ใช้รหัสผ่าน (Anonymous Auth): ใครก็ตามที่เปิดลิงก์ได้ จะอ่านและเพิ่มรายการรีเทิร์นได้
+// แก้ไขและลบรายการได้เฉพาะแอดมิน
+// ===================================================================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // แอดมิน = อีเมล Google ที่ยืนยันแล้ว และมีเอกสาร returnAdmins/<อีเมล> (สร้างใน Console)
+    // ถอนสิทธิ์โดยลบเอกสารนั้น
+    function isReturnAdmin() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true
+        && exists(/databases/$(database)/documents/returnAdmins/$(request.auth.token.email));
+    }
+    match /returnAdmins/{email} {
+      allow get: if request.auth != null && request.auth.token.get('email', '') == email;
+      allow write: if false;
+    }
+
+    match /returnReceipts/{rid} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['date', 'time', 'orderId', 'customerName', 'status', 'items',
+             'inspector', 'recordedBy', 'photoCount', 'thumbs', 'createdAt'])
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && request.resource.data.time is string && request.resource.data.time.size() <= 8
+        && request.resource.data.orderId is string && request.resource.data.orderId.size() > 0
+        && request.resource.data.orderId.size() <= 80
+        && request.resource.data.customerName is string && request.resource.data.customerName.size() <= 150
+        && request.resource.data.status in ['ปกติ/ขายต่อได้', 'ชำรุด/เสียหาย', 'ส่งผิดรุ่น/ผิดไซส์',
+             'ไม่ครบชุด/ขาดอุปกรณ์', 'หมดอายุ', 'รอตรวจสอบเพิ่มเติม']
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 50
+        && request.resource.data.inspector is string && request.resource.data.inspector.size() <= 80
+        && request.resource.data.recordedBy.uid == request.auth.uid
+        && request.resource.data.photoCount is int
+        && request.resource.data.photoCount >= 1 && request.resource.data.photoCount <= 5
+        && request.resource.data.thumbs is list
+        && request.resource.data.thumbs.size() == request.resource.data.photoCount
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/returnReceipts/$(rid)/photos/0);
+      allow update: if isReturnAdmin();
+      allow delete: if isReturnAdmin();
+
+      match /photos/{pid} {
+        allow read: if request.auth != null;
+        // เพิ่มรูปได้เฉพาะตอนสร้างรายการ (batch เดียวกัน) โดยผู้สร้างเอง
+        allow create: if request.auth != null && pid in ['0', '1', '2', '3', '4']
+          && !exists(/databases/$(database)/documents/returnReceipts/$(rid))
+          && getAfter(/databases/$(database)/documents/returnReceipts/$(rid)).data.recordedBy.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string && request.resource.data.data.size() <= 700000;
+        allow update: if false;
+        allow delete: if isReturnAdmin();
+      }
+    }
+
+    // รหัสสินค้าที่เคยบันทึก ใช้ทำ Auto-complete
+    match /returnSkus/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['sku', 'name'])
+        && request.resource.data.sku is string && request.resource.data.sku.size() <= 100
+        && request.resource.data.name is string && request.resource.data.name.size() <= 300;
+      allow delete: if isReturnAdmin();
+    }
+  }
+}
