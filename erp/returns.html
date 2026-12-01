@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ระบบรับสินค้ารีเทิร์น</title>
+<link rel="stylesheet" href="css/erp.css" />
+<link rel="stylesheet" href="css/returns.css" />
+</head>
+<body>
+
+<p id="boot" class="boot">กำลังโหลด...</p>
+
+<!-- ================= LOGIN ================= -->
+<section id="login-view" class="login" hidden>
+  <div class="login-card">
+    <h1>📦 ระบบรับสินค้ารีเทิร์น</h1>
+    <p class="muted">Product Return Receiving &amp; Inspection</p>
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" id="tab-pda" class="on">📱 พนักงานคลัง / PDA</button>
+      <button type="button" role="tab" id="tab-admin">💻 คอมพิวเตอร์ / Admin</button>
+    </div>
+
+    <div id="pane-pda">
+      <div class="field"><label for="lg-name">ชื่อพนักงาน</label><input id="lg-name" autocomplete="name" maxlength="80"></div>
+      <div class="field"><label for="lg-code">รหัสพนักงาน</label><input id="lg-code" maxlength="40"></div>
+      <div class="field"><label for="lg-station">จุดปฏิบัติงาน</label>
+        <select id="lg-station">
+          <option value="">— เลือกจุดปฏิบัติงาน —</option>
+          <option>จุดรับคืนหน้าคลัง</option>
+          <option>จุดคัดแยก QC</option>
+          <option>จุดตรวจสภาพสินค้า</option>
+          <option>คลังสินค้ารีเทิร์น</option>
+        </select>
+      </div>
+      <label class="check-row"><input type="checkbox" id="lg-autopda" checked> เปิดโหมดหน้าจอ PDA อัตโนมัติ</label>
+      <button type="button" class="btn btn-primary btn-lg" id="btn-start">▶ เข้ากะงาน</button>
+    </div>
+
+    <div id="pane-admin" hidden>
+      <p class="muted">สำหรับหัวหน้างานหรือแอดมิน</p>
+      <button type="button" class="btn btn-outline btn-lg wide" id="btn-google">🔑 เข้าสู่ระบบด้วย Google</button>
+    </div>
+
+    <p class="msg error" id="lg-msg" role="alert"></p>
+    <p class="center"><a href="login.html">⬅ กลับสู่ ERP</a></p>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div id="app-view" hidden>
+  <header class="top">
+    <strong class="brand">📦 รับสินค้ารีเทิร์น</strong>
+    <span class="who" id="who"></span>
+    <div class="seg mode" aria-label="โหมดหน้าจอ">
+      <button type="button" id="mode-pc">💻 PC</button>
+      <button type="button" id="mode-pda">📱 PDA</button>
+    </div>
+    <a class="top-link" href="login.html">ERP</a>
+    <button type="button" class="top-link" id="btn-logout">ออก</button>
+  </header>
+  <nav class="tabs">
+    <button type="button" id="nav-form" class="on">📝 บันทึกรับคืน</button>
+    <button type="button" id="nav-list">📋 รายการ (<span id="nav-count">0</span>)</button>
+  </nav>
+
+  <main>
+    <p class="banner" id="db-error" role="alert" hidden></p>
+
+    <!-- ---------- FORM ---------- -->
+    <section id="view-form">
+      <div class="card">
+        <div class="grid">
+          <div class="field"><label for="f-date">วันที่ <span class="req">*</span></label><input type="date" id="f-date"></div>
+          <div class="field"><label for="f-time">Return Time <span class="req">*</span></label>
+            <div class="row"><input type="time" id="f-time"><button type="button" class="btn btn-outline" id="btn-now">Now</button></div>
+          </div>
+          <div class="field span2"><label for="f-order">เลขออเดอร์ (Order ID) <span class="req">*</span></label>
+            <div class="row"><input id="f-order" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="ยิงบาร์โค้ด หรือพิมพ์แล้วกด Enter">
+            <button type="button" class="btn btn-outline" data-scan="f-order" aria-label="สแกนเลขออเดอร์ด้วยกล้อง">📷</button></div>
+          </div>
+          <div class="field span2"><label for="f-customer">ชื่อลูกค้า <span class="req">*</span></label><input id="f-customer" maxlength="150" autocomplete="off"></div>
+          <div class="field span2"><label for="f-status">สถานะสินค้า <span class="req">*</span></label>
+            <div class="row"><select id="f-status"></select><span id="f-status-badge"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">รายการสินค้ารับกลับ</h2>
+        <div id="items"></div>
+        <button type="button" class="btn btn-outline wide" id="btn-add-item">+ เพิ่มรายการสินค้า</button>
+        <datalist id="sku-list"></datalist>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">รูปถ่ายหลักฐาน <span class="req">*</span> <small id="photo-count">(0/5)</small></h2>
+        <p class="section-desc">แนบอย่างน้อย 1 รูป สูงสุด 5 รูปต่อออเดอร์ ระบบย่อรูปให้อัตโนมัติ</p>
+        <div class="row">
+          <label class="btn btn-outline file-btn">📸 ถ่ายรูป<input type="file" id="in-camera" accept="image/*" capture="environment"></label>
+          <label class="btn btn-outline file-btn">🖼 เลือกจากอัลบั้ม<input type="file" id="in-album" accept="image/*" multiple></label>
+        </div>
+        <div class="thumbs" id="photo-preview"></div>
+      </div>
+
+      <div class="card">
+        <div class="grid">
+          <div class="field span2"><label for="f-inspector">ผู้ตรวจสอบ (Inspector) <span class="req">*</span></label><input id="f-inspector" list="inspector-list" maxlength="80"><datalist id="inspector-list"></datalist></div>
+          <div class="field span2"><label for="f-recorder">ผู้ลงข้อมูล (Recorded By)</label><input id="f-recorder" readonly></div>
+        </div>
+        <p class="msg" id="form-msg" role="status"></p>
+        <div class="row">
+          <button type="button" class="btn btn-primary btn-lg grow" id="btn-save">💾 บันทึกการรับคืน</button>
+          <button type="button" class="btn btn-outline" id="btn-clear">ล้างฟอร์ม</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- LIST ---------- -->
+    <section id="view-list" hidden>
+      <div class="kpi-row">
+        <div class="kpi-card"><div class="num" id="st-today">0</div><div class="label">ออเดอร์วันนี้</div></div>
+        <div class="kpi-card"><div class="num" id="st-qty">0</div><div class="label">จำนวนชิ้นตีกลับรวม</div></div>
+        <div class="kpi-card ok"><div class="num" id="st-normal">0</div><div class="label">สภาพปกติ (ออเดอร์)</div></div>
+        <div class="kpi-card kpi-critical"><div class="num" id="st-problem">0</div><div class="label">ชำรุด/มีปัญหา/รอตรวจ (ออเดอร์)</div></div>
+      </div>
+      <div class="card">
+        <div class="row wrap">
+          <input id="q" class="grow ctl" aria-label="ค้นหา" placeholder="🔍 เลขออเดอร์ / ลูกค้า / SKU / ชื่อสินค้า / ผู้ตรวจ">
+          <select id="q-status" class="ctl" aria-label="กรองตามสถานะ"></select>
+          <input type="date" id="q-date" class="ctl" aria-label="กรองตามวันที่">
+          <button type="button" class="btn btn-outline" id="btn-reset">ล้างตัวกรอง</button>
+          <button type="button" class="btn btn-outline" id="btn-export">📥 Export CSV</button>
+        </div>
+        <p class="muted" id="list-note"></p>
+      </div>
+
+      <div class="card pc-only table-wrap">
+        <table>
+          <thead><tr><th>วันที่</th><th>เวลา</th><th>เลขออเดอร์</th><th>ลูกค้า</th><th>SKU / สินค้า × จำนวน</th><th>รวม</th><th>สถานะ</th><th>ผู้ตรวจสอบ</th><th>ผู้ลงข้อมูล</th><th>รูป</th><th>จัดการ</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="pda-only" id="cards"></div>
+      <button type="button" class="btn btn-outline wide" id="btn-more" hidden>โหลดรายการเก่าเพิ่ม</button>
+    </section>
+  </main>
+</div>
+
+<!-- ---------- Camera scanner ---------- -->
+<div class="overlay" id="scan-modal" hidden>
+  <div class="scan-box" role="dialog" aria-modal="true" aria-label="สแกนบาร์โค้ด">
+    <div id="scan-reader"></div>
+    <p class="msg error" id="scan-msg"></p>
+    <button type="button" class="btn btn-outline wide" id="scan-close">ปิดกล้อง</button>
+  </div>
+</div>
+
+<!-- ---------- Lightbox ---------- -->
+<div class="overlay dark" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="รูปหลักฐาน">
+  <button type="button" class="lb-btn lb-x" id="lb-x" aria-label="ปิด">✕</button>
+  <button type="button" class="lb-btn lb-l" id="lb-l" aria-label="รูปก่อนหน้า">‹</button>
+  <figure><img id="lb-image" alt="รูปหลักฐาน"><figcaption id="lb-text"></figcaption></figure>
+  <button type="button" class="lb-btn lb-r" id="lb-r" aria-label="รูปถัดไป">›</button>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script type="module" src="js/returns-app.js"></script>
+</body>
+</html>

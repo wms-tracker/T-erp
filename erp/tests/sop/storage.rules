@@ -7,8 +7,10 @@ service firebase.storage {
   match /b/{bucket}/o {
 
     // helper: ตรวจว่า login แล้ว
+    // ไม่นับผู้ใช้ Anonymous (โหมด PDA ของระบบรีเทิร์นเข้าได้โดยไม่ใช้รหัสผ่าน)
+    // ต้อง Publish กฎนี้ "ก่อน" เปิด Anonymous Sign-in ใน Firebase Console
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
     // ----- safety/{page}/...  — รูปแนบจาก safety-attach.js -----

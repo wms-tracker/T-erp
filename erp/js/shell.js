@@ -454,7 +454,14 @@ const NAV = {
   ],
 };
 
-// ----- SOP Management (sop.html): ทุกบทบาทเห็นเมนู SOP — สิทธิ์ละเอียดกำหนดในหน้า "สิทธิ์ SOP" -----
+// ----- รับคืนสินค้า (returns.html): แทรกเป็นกลุ่มที่ 2 ของบทบาทที่เกี่ยวข้อง -----
+for (const role of ['admin', 'warehouse', 'sales', 'accounting', 'manager']) {
+  NAV[role].splice(1, 0, { groupKey: 'returns', icon: '↩️', label: 'รีเทิร์น', items: [
+    { key: 'returns', label: 'ระบบรับสินค้ารีเทิร์น', href: 'returns.html' },
+  ] });
+}
+
+// ----- SOP Management (sop.html):ทุกบทบาทเห็นเมนู SOP — สิทธิ์ละเอียดกำหนดในหน้า "สิทธิ์ SOP" -----
 const SOP_ITEMS = [
   { key: 'sop-dashboard', label: 'Dashboard SOP',        href: 'sop.html#/dashboard' },
   { key: 'sop-list',      label: 'ทะเบียน SOP',          href: 'sop.html#/sops' },
@@ -503,6 +510,7 @@ const ICON_PATHS = {
   fallback: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>',
 };
 ICON_PATHS.shipping = ICON_PATHS.freight;
+ICON_PATHS.returns = '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>';
 ICON_PATHS.sop = '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/>';
 ICON_PATHS.home = '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>';
 ICON_PATHS['iso-system'] = '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21H17"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>';
