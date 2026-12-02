@@ -206,3 +206,26 @@ function savePhotos_(id, r) {
   }
   return links;
 }
+
+// ---------- เครื่องมือตรวจสิทธิ์ (ใช้เมื่อขึ้น ACCESS_TOKEN_SCOPE_INSUFFICIENT) ----------
+// 1) รัน resetAuth เพื่อล้างการอนุญาตเดิม  2) รัน checkScopes (หรือ backupReturns) แล้วอนุญาตใหม่ โดยติ๊กสิทธิ์ให้ครบ
+function resetAuth() {
+  ScriptApp.invalidateAuth();
+}
+
+// แสดงรายชื่อสิทธิ์ที่ได้จริง (ไม่แสดง token) ต้องมี .../auth/datastore
+function checkScopes() {
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo', {
+    method: 'post',
+    payload: { access_token: ScriptApp.getOAuthToken() },
+    muteHttpExceptions: true,
+  });
+  const info = JSON.parse(res.getContentText());
+  if (!info.scope) {
+    console.log('ตรวจไม่ได้: ' + (info.error_description || info.error));
+    return;
+  }
+  const scopes = info.scope.split(' ');
+  console.log(scopes.join('\n'));
+  console.log(scopes.indexOf('https://www.googleapis.com/auth/datastore') >= 0 ? '✅ มีสิทธิ์ datastore' : '❌ ไม่มีสิทธิ์ datastore');
+}
