@@ -62,6 +62,7 @@
   <nav class="tabs">
     <button type="button" id="nav-form" class="on">📝 บันทึกรับคืน</button>
     <button type="button" id="nav-list">📋 รายการ (<span id="nav-count">0</span>)</button>
+    <button type="button" id="nav-sku">🏷 สินค้า (<span id="nav-sku-count">0</span>)</button>
   </nav>
 
   <main>
@@ -112,6 +113,42 @@
         <div class="row">
           <button type="button" class="btn btn-primary btn-lg grow" id="btn-save">💾 บันทึกการรับคืน</button>
           <button type="button" class="btn btn-outline" id="btn-clear">ล้างฟอร์ม</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------- SKU MASTER ---------- -->
+    <section id="view-sku" hidden>
+      <div class="card">
+        <h2 class="section-title">เพิ่มสินค้าทีละรายการ</h2>
+        <div class="grid">
+          <div class="field"><label for="s-sku">รหัสสินค้า (SKU)</label><input id="s-sku" maxlength="100" autocomplete="off" enterkeyhint="next"></div>
+          <div class="field span2"><label for="s-name">ชื่อสินค้า</label><input id="s-name" maxlength="300" autocomplete="off"></div>
+          <div class="field"><label>&nbsp;</label><button type="button" class="btn btn-primary wide" id="s-add">+ บันทึกสินค้า</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">เพิ่มครั้งละหลายรายการ</h2>
+        <p class="section-desc">คัดลอก 2 คอลัมน์ (SKU และชื่อสินค้า) จาก Excel หรือ Google Sheets มาวาง หรือเลือกไฟล์ CSV</p>
+        <textarea id="s-bulk" class="bulk" rows="6" aria-label="รายการสินค้าที่จะนำเข้า" placeholder="SKU[กด Tab]ชื่อสินค้า — หนึ่งรายการต่อบรรทัด&#10;หรือ  SKU,ชื่อสินค้า"></textarea>
+        <div class="row wrap">
+          <label class="btn btn-outline file-btn sku-file">📂 เลือกไฟล์ CSV<input type="file" id="s-file" accept=".csv,.tsv,.txt"></label>
+          <button type="button" class="btn btn-primary" id="s-import">⬆ นำเข้า</button>
+        </div>
+        <p class="msg" id="s-msg" role="status"></p>
+      </div>
+
+      <div class="card">
+        <div class="row wrap">
+          <input id="s-search" class="grow ctl" aria-label="ค้นหาสินค้า" placeholder="🔍 ค้นหา SKU / ชื่อสินค้า">
+        </div>
+        <p class="muted" id="s-note"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SKU</th><th>ชื่อสินค้า</th><th>จัดการ</th></tr></thead>
+            <tbody id="s-rows"></tbody>
+          </table>
         </div>
       </div>
     </section>

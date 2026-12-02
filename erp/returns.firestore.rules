@@ -60,7 +60,22 @@ service cloud.firestore {
       }
     }
 
-    // รหัสสินค้าที่เคยบันทึก ใช้ทำ Auto-complete
+    // รายการสินค้า (SKU -> ชื่อ) เก็บเป็น 16 ชุด s0..s15 ชุดละหลายร้อยรายการ เพื่อลดจำนวนการอ่านต่อการเปิดแอป
+    // ทุกคนที่ login เพิ่ม/แก้ชื่อได้ แต่ลดจำนวนรายการ (ลบ) ได้เฉพาะแอดมิน
+    // หมายเหตุ: กฎตรวจรูปแบบของแต่ละรายการข้างในไม่ได้ จึงจำกัดได้แค่จำนวนรายการและขนาดเอกสาร (1 MB)
+    match /returnSkuBook/{shard} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && shard.matches('s([0-9]|1[0-5])')
+        && request.resource.data.keys().hasOnly(['items'])
+        && request.resource.data.items is map && request.resource.data.items.size() <= 4000;
+      allow update: if request.auth != null && shard.matches('s([0-9]|1[0-5])')
+        && request.resource.data.keys().hasOnly(['items'])
+        && request.resource.data.items is map && request.resource.data.items.size() <= 4000
+        && (request.resource.data.items.size() >= resource.data.items.size() || isReturnAdmin());
+      allow delete: if isReturnAdmin();
+    }
+
+    // (เดิม) รหัสสินค้าที่เคยบันทึก — เก็บกฎไว้ให้หน้าเว็บรุ่นเก่าที่ค้างในแคชยังบันทึกได้ ระบบใหม่ไม่เขียนที่นี่แล้ว
     match /returnSkus/{id} {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null

@@ -1,6 +1,6 @@
 // ===================================================================
 // ระบบรับสินค้ารีเทิร์น (returns.html)
-// Firestore: returnReceipts/{id} + returnReceipts/{id}/photos/{0..4}, returnSkus/{id}
+// Firestore: returnReceipts/{id} + returnReceipts/{id}/photos/{0..4}, returnSkuBook/s0..s15 (รายการสินค้า)
 // รูปเต็มแยกเอกสารละ 1 รูป เพราะ Firestore จำกัด 1 MB ต่อเอกสาร — เอกสารหลักเก็บแค่รูปย่อ
 // ===================================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -9,9 +9,10 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, query, where, orderBy, limit,
-  onSnapshot, writeBatch, serverTimestamp
+  onSnapshot, writeBatch, serverTimestamp, FieldPath, deleteField
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { returnsFirebaseConfig } from "./returns-firebase-config.js";
+import { parseSkuText, decodeCsvBytes, skuShard, groupByShard } from "./returns-sku-import.js";
 
 const useEmulator = ['localhost', '127.0.0.1'].includes(location.hostname)
   && !!(new URLSearchParams(location.search).has('emulator') || sessionStorage.getItem('useFirebaseEmulator'));
@@ -225,11 +226,136 @@ function listenRecords() {
 }
 function stopAll() { stopRecords?.(); stopRecords = null; }
 
-function listenSkus() {
-  unsubscribe.push(onSnapshot(collection(db, 'returnSkus'), snap => {
-    skuMap = new Map(snap.docs.map(d => [String(d.data().sku), String(d.data().name || '')]));
+// รายการสินค้าอยู่ใน returnSkuBook/s0..s15 (เอกสารละหลายร้อย SKU → เปิดแอปอ่านแค่ ~16 ครั้ง)
+// ยังอ่าน returnSkus (แบบเก่า เอกสารละ 1 SKU) ด้วย เพื่อไม่ให้รายการที่เคยจำไว้หาย; ชุดใหม่ชนะถ้า SKU ซ้ำ
+let shardItems = {};
+let legacyItems = new Map();
+let rebuildTimer = null;
+
+function rebuildSkus() {
+  clearTimeout(rebuildTimer);
+  rebuildTimer = setTimeout(() => {
+    const merged = new Map(legacyItems);
+    for (const items of Object.values(shardItems)) for (const [sku, name] of Object.entries(items)) merged.set(sku, String(name ?? ''));
+    skuMap = merged;
     $('sku-list').innerHTML = [...skuMap].map(([sku, name]) => `<option value="${esc(sku)}">${esc(name)}</option>`).join('');
+    renderSkus();
+  }, 50);   // รวมหลายชุดที่มาพร้อมกันให้วาดรอบเดียว
+}
+
+function listenSkus() {
+  unsubscribe.push(onSnapshot(collection(db, 'returnSkuBook'), snap => {
+    shardItems = {};
+    snap.docs.forEach(d => { shardItems[d.id] = d.data().items || {}; });
+    rebuildSkus();
   }, () => { /* แจ้งเตือนจาก listener หลักแล้ว */ }));
+  unsubscribe.push(onSnapshot(collection(db, 'returnSkus'), snap => {
+    legacyItems = new Map(snap.docs.map(d => [String(d.data().sku), String(d.data().name || '')]));
+    rebuildSkus();
+  }, () => { /* ไม่มีสิทธิ์/ไม่มีข้อมูลเดิม */ }));
+}
+
+// ---------- สินค้า (SKU) ----------
+const SKU_SHOWN = 200;
+// เขียนหลาย SKU: รวมเป็น 1 การเขียนต่อชุด (สูงสุด 16) ไม่ว่านำเข้ากี่รายการ; merge จึงไม่ทับ SKU อื่นในชุดเดียวกัน
+function setSkus(batch, items) {
+  for (const [shard, map] of Object.entries(groupByShard(items))) {
+    batch.set(doc(db, 'returnSkuBook', shard), { items: map }, { merge: true });
+  }
+}
+
+function renderSkus() {
+  $('nav-sku-count').textContent = skuMap.size;
+  const q = $('s-search').value.trim().toLowerCase();
+  const list = [...skuMap]
+    .filter(([sku, name]) => !q || sku.toLowerCase().includes(q) || name.toLowerCase().includes(q))
+    .sort((a, b) => a[0].localeCompare(b[0], 'th', { numeric: true }));
+  $('s-note').textContent = `พบ ${list.length} รายการ` + (list.length > SKU_SHOWN ? ` (แสดง ${SKU_SHOWN} รายการแรก — พิมพ์ค้นหาเพื่อดูรายการอื่น)` : '');
+  $('s-rows').innerHTML = list.length ? list.slice(0, SKU_SHOWN).map(([sku, name]) => `
+    <tr><td><b>${esc(sku)}</b></td><td>${esc(name)}</td><td class="nowrap">
+      <button type="button" class="btn btn-outline mini" data-sku-edit="${esc(sku)}">แก้ไข</button>
+      ${session?.isAdmin ? `<button type="button" class="btn btn-danger mini" data-sku-delete="${esc(sku)}">ลบ</button>` : ''}
+    </td></tr>`).join('') : '<tr><td colspan="3" class="empty">ยังไม่มีสินค้า</td></tr>';
+}
+
+function skuMessage(text, ok = true) {
+  $('s-msg').className = 'msg ' + (ok ? 'ok' : 'error');
+  $('s-msg').textContent = text;
+}
+
+async function addSku() {
+  const { items, invalid } = parseSkuText([$('s-sku').value, $('s-name').value]
+    .map(v => `"${v.trim().replace(/"/g, '""')}"`).join('\t'));
+  if (!items.length) { beep(false); toast('⚠ ' + (invalid[0]?.reason || 'กรุณากรอก SKU และชื่อสินค้า')); return; }
+  const { sku, name } = items[0];
+  const old = skuMap.get(sku);
+  if (old !== undefined && old !== name && !confirm(`SKU ${sku} มีอยู่แล้ว\nชื่อเดิม: ${old}\nชื่อใหม่: ${name}\n\nเปลี่ยนชื่อใช่หรือไม่?`)) return;
+  $('s-add').disabled = true;
+  try {
+    const batch = writeBatch(db);
+    setSkus(batch, [{ sku, name }]);
+    await batch.commit();
+    beep();
+    toast(`✔ บันทึกสินค้า ${sku} แล้ว`);
+    $('s-sku').value = '';
+    $('s-name').value = '';
+    $('s-sku').focus();
+  } catch (err) {
+    toast('บันทึกไม่สำเร็จ: ' + dbErrorText(err));
+  } finally {
+    $('s-add').disabled = false;
+  }
+}
+
+async function importSkus() {
+  const { items, invalid, duplicates } = parseSkuText($('s-bulk').value);
+  if (!items.length) return skuMessage(invalid.length ? `ไม่มีแถวที่นำเข้าได้ (แถว ${invalid[0].line}: ${invalid[0].reason})` : 'กรุณาวางรายการหรือเลือกไฟล์ก่อน', false);
+  const added = items.filter(i => !skuMap.has(i.sku));
+  const changed = items.filter(i => skuMap.has(i.sku) && skuMap.get(i.sku) !== i.name);
+  const todo = [...added, ...changed];
+  const skipped = invalid.length ? `\nข้ามแถวที่ผิด ${invalid.length} แถว: ${invalid.slice(0, 5).map(i => `แถว ${i.line} (${i.reason})`).join(', ')}` : '';
+  const summary = `เพิ่มใหม่ ${added.length} / เปลี่ยนชื่อ ${changed.length} / เหมือนเดิม ${items.length - todo.length}`
+    + (duplicates ? `\nSKU ซ้ำในชุดนี้ ${duplicates} แถว (ใช้แถวล่างสุด)` : '') + skipped;
+  if (!todo.length) return skuMessage('ไม่มีอะไรต้องอัปเดต — ' + summary, true);
+  if (!confirm(`ยืนยันนำเข้าสินค้า\n\n${summary}`)) return;
+
+  $('s-import').disabled = true;
+  try {
+    skuMessage(`กำลังนำเข้า ${todo.length} รายการ...`);
+    const batch = writeBatch(db);   // สูงสุด 16 การเขียน (หนึ่งต่อชุด) — สำเร็จหรือล้มเหลวพร้อมกัน
+    setSkus(batch, todo);
+    await batch.commit();
+    $('s-bulk').value = '';
+    skuMessage(`✔ นำเข้าแล้ว ${todo.length} รายการ` + skipped);
+    beep();
+  } catch (err) {
+    skuMessage(`นำเข้าไม่สำเร็จ (ไม่มีรายการใดถูกบันทึก): ${dbErrorText(err)}`, false);
+  } finally {
+    $('s-import').disabled = false;
+  }
+}
+
+async function loadSkuFile(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  if (file.size > 2 * 1024 * 1024) return skuMessage('ไฟล์ใหญ่เกิน 2 MB กรุณาแบ่งไฟล์', false);
+  $('s-bulk').value = decodeCsvBytes(await file.arrayBuffer());
+  skuMessage(`โหลดไฟล์ ${file.name} แล้ว — ตรวจข้อมูลในช่องด้านบน แล้วกด "นำเข้า"`);
+}
+
+async function deleteSku(sku) {
+  if (!confirm(`ลบสินค้า ${sku} ออกจากรายการ?\n(รายการรีเทิร์นที่บันทึกไว้แล้วไม่ถูกแก้)`)) return;
+  try {
+    const batch = writeBatch(db);
+    const shard = skuShard(sku);
+    if (shardItems[shard] && sku in shardItems[shard]) batch.update(doc(db, 'returnSkuBook', shard), new FieldPath('items', sku), deleteField());
+    if (legacyItems.has(sku)) batch.delete(doc(db, 'returnSkus', encodeURIComponent(sku)));
+    await batch.commit();
+    toast('ลบสินค้าแล้ว');
+  } catch (err) {
+    toast('ลบไม่สำเร็จ: ' + dbErrorText(err));
+  }
 }
 
 // ---------- ฟอร์ม ----------
@@ -347,11 +473,21 @@ async function save() {
       createdAt: serverTimestamp(),
     });
     photos.forEach((p, i) => batch.set(doc(ref, 'photos', String(i)), { data: p.full }));
-    for (const { sku, name } of data.items) {
-      const id = encodeURIComponent(sku);
-      if (id !== '.' && id !== '..') batch.set(doc(db, 'returnSkus', id), { sku, name });
-    }
     await batch.commit();
+
+    // จำเฉพาะ SKU ใหม่ (ไม่ให้ชื่อที่พิมพ์ในฟอร์มไปทับชื่อในรายการสินค้า) — แยกจากการบันทึกหลัก
+    // ถ้าขั้นนี้ล้มเหลว (เช่นกฎยังไม่ได้อัปเดต) การรับคืนก็ยังถูกบันทึกแล้ว
+    const fresh = parseSkuText(data.items.filter(i => !skuMap.has(i.sku))
+      .map(i => `"${i.sku.replace(/"/g, '""')}"\t"${i.name.replace(/"/g, '""')}"`).join('\n')).items;
+    if (fresh.length) {
+      try {
+        const skuBatch = writeBatch(db);
+        setSkus(skuBatch, fresh);
+        await skuBatch.commit();
+      } catch (err) {
+        console.warn('จำ SKU ใหม่ไม่สำเร็จ:', err);
+      }
+    }
 
     beep();
     toast(`✔ บันทึกรับคืนออเดอร์ ${data.orderId} แล้ว`);
@@ -646,13 +782,37 @@ $('mode-pc').addEventListener('click', () => setMode('pc'));
 $('mode-pda').addEventListener('click', () => setMode('pda'));
 
 function showTab(name) {
-  for (const t of ['form', 'list']) {
+  for (const t of ['form', 'list', 'sku']) {
     $('view-' + t).hidden = t !== name;
     $('nav-' + t).classList.toggle('on', t === name);
   }
 }
 $('nav-form').addEventListener('click', () => showTab('form'));
 $('nav-list').addEventListener('click', () => showTab('list'));
+$('nav-sku').addEventListener('click', () => { showTab('sku'); renderSkus(); });
+$('s-add').addEventListener('click', addSku);
+// เครื่องยิงส่ง Enter: SKU -> ชื่อสินค้า -> บันทึก
+$('s-sku').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  if (!$('s-sku').value.trim()) return;
+  beep();
+  $('s-name').value ||= skuMap.get($('s-sku').value.trim()) || '';
+  $('s-name').focus();
+});
+$('s-name').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addSku(); } });
+$('s-import').addEventListener('click', importSkus);
+$('s-file').addEventListener('change', e => loadSkuFile(e.target));
+$('s-search').addEventListener('input', renderSkus);
+$('s-rows').addEventListener('click', e => {
+  const b = e.target.closest('[data-sku-edit],[data-sku-delete]');
+  if (!b) return;
+  if (b.dataset.skuDelete !== undefined) return deleteSku(b.dataset.skuDelete);
+  $('s-sku').value = b.dataset.skuEdit;
+  $('s-name').value = skuMap.get(b.dataset.skuEdit) || '';
+  $('s-name').focus();
+  $('s-name').scrollIntoView({ block: 'center' });
+});
 
 $('btn-now').addEventListener('click', () => { $('f-time').value = nowTime(); timeEdited = false; });
 $('f-time').addEventListener('input', () => { timeEdited = true; });

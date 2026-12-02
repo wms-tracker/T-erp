@@ -48,6 +48,22 @@ await check('anon makes self admin', false, commit([{ update: { name: `${ROOT}/r
 await check('anon saves SKU', true, commit([{ update: { name: `${ROOT}/returnSkus/A`, fields: F({ sku: 'A', name: 'a' }) } }], a));
 await check('anon reads unrelated collection', false, get('orders/1', a));
 await check('anon writes unrelated collection', false, commit([{ update: { name: `${ROOT}/users/${a.localId}`, fields: F({ role: 'admin' }) } }], a));
+// รายการสินค้าแบบแบ่งชุด
+const book = (shard, items) => ({ update: { name: `${ROOT}/returnSkuBook/${shard}`, fields: F({ items }) } });
+const bookMerge = (shard, items) => ({ update: { name: `${ROOT}/returnSkuBook/${shard}`, fields: F({ items }) }, updateMask: { fieldPaths: Object.keys(items).map(k => 'items.`' + k + '`') } });
+await check('anon creates SKU shard', true, commit([book('s3', { A: 'a', 'B.1': 'b' })], a));
+await check('anon adds a SKU to existing shard (merge)', true, commit([bookMerge('s3', { C: 'c' })], b));
+await check('anon renames a SKU (same count)', true, commit([book('s3', { A: 'a2', 'B.1': 'b', C: 'c' })], a));
+await check('anon removes a SKU (shrinks shard)', false, commit([book('s3', { A: 'a2' })], a));
+await check('unlisted Google user removes a SKU', false, commit([book('s3', { A: 'a2' })], other));
+await check('shard id out of range', false, commit([book('s16', { A: 'a' })], a));
+await check('shard id not s<number>', false, commit([book('hack', { A: 'a' })], a));
+await check('shard with extra field', false, commit([{ update: { name: `${ROOT}/returnSkuBook/s4`, fields: F({ items: { A: 'a' }, role: 'x' }) } }], a));
+await check('shard over 4000 entries', false, commit([book('s5', Object.fromEntries(Array.from({ length: 4001 }, (_, i) => ['k' + i, 'v'])))], a));
+await check('not signed in reads shard', false, get('returnSkuBook/s3'));
+await check('listed admin removes a SKU', true, commit([book('s3', { A: 'a2' })], boss));
+await check('anon deletes shard doc', false, commit([del('returnSkuBook/s3')], a));
+await check('listed admin deletes shard doc', true, commit([del('returnSkuBook/s3')], boss));
 await check('listed admin deletes record + photo', true, commit([del(`returnReceipts/${id}/photos/0`), del('returnReceipts/' + id)], boss));
 console.log(failed ? failed + ' FAILED' : 'ALL PASSED');
 process.exitCode = failed ? 1 : 0;
