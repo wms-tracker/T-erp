@@ -159,6 +159,12 @@
           <button type="button" id="langEn" class="btn-line" aria-pressed="false">English</button>
         </div>
         <p id="langTip" class="mt-2 text-sm text-stone-600"></p>
+        <div class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="นักแสดง">
+          <span class="text-sm font-semibold text-stone-800">นักแสดง:</span>
+          <button type="button" id="actF" class="btn-main" aria-pressed="true">ผู้หญิง</button>
+          <button type="button" id="actM" class="btn-line" aria-pressed="false">ผู้ชาย</button>
+        </div>
+        <p class="mt-2 text-sm text-stone-600">ทุกฉากมีนักแสดงคนเดียวกันและเห็นสินค้า สร้างภาพนิ่ง Scene 1 ก่อน แล้วแนบภาพนั้นคู่กับรูปสินค้าตอนสร้างฉากอื่น ถ้าจะใช้รูปคนจริง ต้องได้รับอนุญาตจากเจ้าของรูป</p>
         <p id="sceneTip" class="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900"></p>
         <div id="scenes" class="mt-4 grid gap-4 xl:grid-cols-3"></div>
         <a href="https://www.capcut.com" target="_blank" rel="noopener noreferrer" class="btn-main mt-5 w-full">เปิด CapCut Web เพื่อตัดต่อ ↗</a>
@@ -391,7 +397,7 @@ function makeContent({ name, details, style, len, plat }) {
     ...(priceLine || extraPromo.length ? ['💰 ' + [priceLine, ...extraPromo].filter(Boolean).join(' · ')] : []),
     '', P.foot, tags.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n');
 
-  return { script, caption, scenes: makeScenes(c, name + ' ' + details, style, len, script), style, len, name, plat };
+  return { script, caption, sceneArgs: [c, name + ' ' + details, style, len, script], style, len, name, plat };
 }
 
 /* ---------- 5) สร้าง Prompt ไทย/อังกฤษ ---------- */
@@ -415,59 +421,64 @@ const TH = {
   'pet product':['สินค้าสำหรับสัตว์เลี้ยง', 'มุมบ้านอบอุ่นที่มีแสงแดด', 'วัสดุ รอยต่อ และผิวสินค้า'],
   'product shown in the reference image':['สินค้า', 'ฉากสตูดิโอเรียบสะอาด มีแสงนุ่ม', 'วัสดุ ขอบ และผิวของสินค้า']
 };
-// pain = ภาพปัญหา (ไม่มีสินค้า), use = ใช้งาน 1 สถานที่ 1 การกระทำ : [ภาพนิ่งอังกฤษ, การขยับอังกฤษ, ภาพนิ่งไทย, การขยับไทย]
+// นักแสดงคนเดียวกันทุกฉาก (เรียกว่า the presenter / นักแสดง)
+// pain = ภาพปัญหา, use = ใช้งาน 1 สถานที่ 1 การกระทำ : [ภาพนิ่งอังกฤษ, การขยับอังกฤษ, ภาพนิ่งไทย, การขยับไทย]
 const ACT = {
   'insulated drink tumbler': {
-    pain:['A plain glass of iced drink on a hot office desk, the ice almost melted and water pooling around the base','One water droplet runs slowly down the glass','แก้วน้ำธรรมดาบนโต๊ะทำงานที่ร้อน น้ำแข็งเกือบละลายหมด มีน้ำนองรอบก้นแก้ว','หยดน้ำหนึ่งหยดไหลลงข้างแก้วช้าๆ'],
-    use:['A young Thai office worker sitting at a bright desk, holding the product close to the lips','The person takes one slow sip','พนักงานออฟฟิศคนไทยนั่งที่โต๊ะทำงานสว่าง ถือสินค้าใกล้ริมฝีปาก','จิบหนึ่งครั้งช้าๆ'] },
+    pain:['The presenter at a hot office desk, looking at a plain glass of iced drink whose ice has almost melted','The presenter sighs and pushes the plain glass aside','นักแสดงนั่งที่โต๊ะทำงานที่ร้อน มองแก้วน้ำธรรมดาที่น้ำแข็งเกือบละลายหมด','นักแสดงถอนหายใจแล้วเลื่อนแก้วธรรมดาออกไป'],
+    use:['The presenter sitting at a bright desk, holding the product close to the lips','The presenter takes one slow sip and smiles','นักแสดงนั่งที่โต๊ะทำงานสว่าง ถือสินค้าใกล้ริมฝีปาก','นักแสดงจิบหนึ่งครั้งช้าๆ แล้วยิ้ม'] },
   'skincare product': {
-    pain:['A young Thai woman at a bathroom mirror looking undecided, many plain unlabelled bottles on the counter','She looks down at the bottles and sighs softly','หญิงสาวชาวไทยหน้ากระจกห้องน้ำ สีหน้าลังเล มีขวดเปล่าไม่มีฉลากวางเต็มเคาน์เตอร์','เธอก้มมองขวดแล้วถอนหายใจเบาๆ'],
-    use:['A young Thai woman in a bright bathroom, the product in one hand, a fingertip of the other hand resting near her cheek','Her fingertip pats her cheek gently once','หญิงสาวชาวไทยในห้องน้ำสว่าง มือหนึ่งถือสินค้า ปลายนิ้วอีกมือแตะใกล้แก้ม','ปลายนิ้วแตะแก้มเบาๆ หนึ่งครั้ง'] },
+    pain:['The presenter at a bathroom mirror, looking undecided at many plain unlabelled bottles','The presenter looks down at the bottles and sighs softly','นักแสดงยืนหน้ากระจกห้องน้ำ มองขวดเปล่าไม่มีฉลากจำนวนมากอย่างลังเล','นักแสดงก้มมองขวดแล้วถอนหายใจเบาๆ'],
+    use:['The presenter in a bright bathroom, holding the product in one hand, a fingertip of the other hand near the cheek','The presenter pats the cheek gently once with the fingertip','นักแสดงในห้องน้ำสว่าง มือหนึ่งถือสินค้า ปลายนิ้วอีกมืออยู่ใกล้แก้ม','นักแสดงใช้ปลายนิ้วแตะแก้มเบาๆ หนึ่งครั้ง'] },
   'makeup product': {
-    pain:['A young Thai woman at a vanity with plain makeup items scattered around, looking unsure','She lowers a makeup brush slowly','หญิงสาวชาวไทยที่โต๊ะเครื่องแป้ง มีเครื่องสำอางไม่มียี่ห้อวางกระจัดกระจาย สีหน้าไม่มั่นใจ','เธอค่อยๆ ลดแปรงแต่งหน้าลง'],
-    use:['A young Thai woman with finished makeup at a vanity, holding the product beside her face','She smiles softly at the camera','หญิงสาวชาวไทยที่แต่งหน้าเสร็จแล้ว นั่งที่โต๊ะเครื่องแป้ง ถือสินค้าไว้ข้างใบหน้า','เธอยิ้มให้กล้องอย่างนุ่มนวล'] },
+    pain:['The presenter at a vanity with plain makeup items scattered around, looking unsure','The presenter lowers a makeup brush slowly','นักแสดงนั่งที่โต๊ะเครื่องแป้งที่มีเครื่องสำอางไม่มียี่ห้อวางกระจัดกระจาย สีหน้าไม่มั่นใจ','นักแสดงค่อยๆ ลดแปรงแต่งหน้าลง'],
+    use:['The presenter with finished makeup at a vanity, holding the product beside the face','The presenter smiles softly at the camera','นักแสดงแต่งหน้าเสร็จแล้ว นั่งที่โต๊ะเครื่องแป้ง ถือสินค้าไว้ข้างใบหน้า','นักแสดงยิ้มให้กล้องอย่างนุ่มนวล'] },
   'personal audio device': {
-    pain:['A young Thai commuter on a busy train platform looking annoyed, holding a tangled plain earphone cable','The hand tugs once at the tangled cable','คนไทยวัยทำงานบนชานชาลารถไฟฟ้าที่คนเยอะ สีหน้าหงุดหงิด ถือสายหูฟังธรรมดาที่พันกัน','มือดึงสายที่พันกันหนึ่งครั้ง'],
-    use:['A young Thai person relaxing in a bright room with the product clearly visible and in use','The person nods gently to the music','คนไทยวัยหนุ่มสาวนั่งผ่อนคลายในห้องสว่าง เห็นสินค้ากำลังใช้งานชัดเจน','พยักหน้าเบาๆ ตามจังหวะเพลง'] },
+    pain:['The presenter on a busy train platform looking annoyed, holding a tangled plain earphone cable','The presenter tugs once at the tangled cable','นักแสดงบนชานชาลารถไฟฟ้าที่คนเยอะ สีหน้าหงุดหงิด ถือสายหูฟังธรรมดาที่พันกัน','นักแสดงดึงสายที่พันกันหนึ่งครั้ง'],
+    use:['The presenter relaxing in a bright room, using the product','The presenter nods gently to the music','นักแสดงนั่งผ่อนคลายในห้องสว่าง กำลังใช้สินค้า','นักแสดงพยักหน้าเบาๆ ตามจังหวะเพลง'] },
   'mobile phone accessory': {
-    pain:['A young Thai freelancer in a cafe looking at a plain smartphone with a black screen','The person presses the side button once and frowns','ฟรีแลนซ์ชาวไทยในคาเฟ่มองสมาร์ตโฟนธรรมดาที่จอดับ','กดปุ่มข้างเครื่องหนึ่งครั้งแล้วขมวดคิ้ว'],
-    use:['Hands at a tidy cafe table using the product with a smartphone, the product facing the camera','The hands lift the product slightly towards the camera','มือบนโต๊ะคาเฟ่ที่เป็นระเบียบ ใช้สินค้ากับสมาร์ตโฟน หันสินค้าเข้าหากล้อง','มือยกสินค้าเข้าหากล้องเล็กน้อย'] },
+    pain:['The presenter in a cafe, looking at a plain smartphone with a black screen','The presenter presses the side button once and frowns','นักแสดงในคาเฟ่ มองสมาร์ตโฟนธรรมดาที่จอดับ','นักแสดงกดปุ่มข้างเครื่องหนึ่งครั้งแล้วขมวดคิ้ว'],
+    use:['The presenter at a tidy cafe table using the product with a smartphone, the product facing the camera','The presenter lifts the product slightly towards the camera','นักแสดงที่โต๊ะคาเฟ่ที่เป็นระเบียบ ใช้สินค้ากับสมาร์ตโฟน หันสินค้าเข้าหากล้อง','นักแสดงยกสินค้าเข้าหากล้องเล็กน้อย'] },
   'pair of shoes': {
-    pain:['A young Thai person sitting at a doorway with several plain pairs of shoes scattered around','The person shakes their head slightly','คนไทยวัยหนุ่มสาวนั่งที่หน้าประตู มีรองเท้าธรรมดาหลายคู่วางกระจัดกระจาย','ส่ายหน้าเบาๆ'],
-    use:['Low angle of feet wearing the product on a clean city sidewalk','The person takes two slow steps forward','ภาพมุมต่ำ เท้าที่สวมสินค้าบนทางเท้าสะอาดในเมือง','ก้าวไปข้างหน้าช้าๆ สองก้าว'] },
+    pain:['The presenter sitting at a doorway with several plain worn-out shoes around','The presenter shakes their head slightly','นักแสดงนั่งที่หน้าประตู มีรองเท้าธรรมดาเก่าๆ หลายคู่วางรอบตัว','นักแสดงส่ายหน้าเบาๆ'],
+    use:['Full-body shot of the presenter wearing the product on a clean city sidewalk, the shoes clearly visible','The presenter takes two slow steps towards the camera','ภาพเต็มตัวของนักแสดงที่สวมสินค้าบนทางเท้าสะอาดในเมือง เห็นรองเท้าชัดเจน','นักแสดงก้าวเข้าหากล้องช้าๆ สองก้าว'] },
   'bag': {
-    pain:['A plain old tote bag on a table, overflowing with messy everyday items','One hand rummages inside the bag','ถุงผ้าเก่าธรรมดาบนโต๊ะ ของใช้ล้นออกมารกๆ','มือข้างหนึ่งควานหาของในถุง'],
-    use:['A young Thai person standing on a bright street, wearing or holding the product','The person makes one slow half turn to show the product','คนไทยวัยหนุ่มสาวยืนบนถนนที่สว่าง สะพายหรือถือสินค้า','หมุนตัวครึ่งรอบช้าๆ ให้เห็นสินค้า'] },
+    pain:['The presenter at a table digging through a plain old tote bag overflowing with messy items','The presenter rummages inside the tote with one hand','นักแสดงที่โต๊ะ กำลังค้นถุงผ้าเก่าธรรมดาที่ของล้นออกมารกๆ','นักแสดงใช้มือข้างหนึ่งควานหาของในถุง'],
+    use:['The presenter on a bright street, wearing or holding the product','The presenter makes one slow half turn to show the product','นักแสดงยืนบนถนนที่สว่าง สะพายหรือถือสินค้า','นักแสดงหมุนตัวครึ่งรอบช้าๆ ให้เห็นสินค้า'] },
   'clothing item': {
-    pain:['A young Thai person standing in front of a wardrobe full of plain clothes, looking undecided','One hand slides a hanger aside','คนไทยวัยหนุ่มสาวยืนหน้าตู้ที่เต็มไปด้วยเสื้อผ้าธรรมดา สีหน้าลังเล','มือเลื่อนไม้แขวนหนึ่งอันไปด้านข้าง'],
-    use:['A young Thai model wearing the product, standing in a bright cafe','The model makes one slow half turn','นางแบบหรือนายแบบชาวไทยสวมสินค้า ยืนในคาเฟ่สว่าง','หมุนตัวครึ่งรอบช้าๆ'] },
+    pain:['The presenter in front of a wardrobe full of plain clothes, looking undecided','The presenter slides one hanger aside and sighs','นักแสดงยืนหน้าตู้ที่เต็มไปด้วยเสื้อผ้าธรรมดา สีหน้าลังเล','นักแสดงเลื่อนไม้แขวนหนึ่งอันไปด้านข้างแล้วถอนหายใจ'],
+    use:['The presenter wearing the product, standing in a bright cafe','The presenter makes one slow half turn','นักแสดงสวมสินค้า ยืนในคาเฟ่สว่าง','นักแสดงหมุนตัวครึ่งรอบช้าๆ'] },
   'kitchen product': {
-    pain:['A Thai home cook at a cluttered kitchen counter, looking overwhelmed','The cook lets out a tired breath','คนไทยทำอาหารที่เคาน์เตอร์ครัวรกๆ สีหน้าวุ่นวาย','ถอนหายใจอย่างเหนื่อยๆ'],
-    use:['Close view of hands holding the product at a bright kitchen counter with fresh ingredients','The hands use the product in one easy movement','ภาพใกล้ มือถือสินค้าที่เคาน์เตอร์ครัวสว่าง มีวัตถุดิบสด','มือใช้สินค้าหนึ่งครั้งอย่างคล่องแคล่ว'] },
+    pain:['The presenter at a cluttered kitchen counter, looking overwhelmed','The presenter lets out a tired breath','นักแสดงที่เคาน์เตอร์ครัวรกๆ สีหน้าวุ่นวาย','นักแสดงถอนหายใจอย่างเหนื่อยๆ'],
+    use:['The presenter at a bright kitchen counter with fresh ingredients, holding the product','The presenter uses the product in one easy movement','นักแสดงที่เคาน์เตอร์ครัวสว่างที่มีวัตถุดิบสด ถือสินค้าอยู่','นักแสดงใช้สินค้าหนึ่งครั้งอย่างคล่องแคล่ว'] },
   'home cleaning product': {
-    pain:['A tired Thai homeowner sitting in an untidy living room with light dust on the floor','The person exhales and lowers their shoulders','เจ้าของบ้านชาวไทยนั่งเหนื่อยในห้องนั่งเล่นที่ไม่เป็นระเบียบ พื้นมีฝุ่นบางๆ','ถอนหายใจแล้วไหล่ตก'],
-    use:['A Thai homeowner holding the product, ready to use it in a bright living space','The product makes one slow, steady pass','เจ้าของบ้านชาวไทยถือสินค้า พร้อมใช้งานในห้องที่สว่าง','ใช้สินค้าเคลื่อนผ่านหนึ่งครั้งช้าๆ'] },
+    pain:['The presenter sitting tired in an untidy living room with light dust on the floor','The presenter exhales and lowers their shoulders','นักแสดงนั่งเหนื่อยในห้องนั่งเล่นที่ไม่เป็นระเบียบ พื้นมีฝุ่นบางๆ','นักแสดงถอนหายใจแล้วไหล่ตก'],
+    use:['The presenter holding the product in a bright living space, ready to use it','The presenter makes one slow, steady pass with the product','นักแสดงถือสินค้าในห้องที่สว่าง พร้อมใช้งาน','นักแสดงใช้สินค้าเคลื่อนผ่านหนึ่งครั้งช้าๆ'] },
   'wellness product': {
-    pain:['A young Thai person at a kitchen table in the morning, looking undecided at a blank notebook','The person rests their chin on one hand','คนไทยวัยหนุ่มสาวนั่งที่โต๊ะครัวตอนเช้า มองสมุดเปล่าอย่างลังเล','เอามือข้างหนึ่งเท้าคาง'],
-    use:['The product beside a glass of water on a bright kitchen table, a hand resting next to it','The hand slides the product gently towards the camera','สินค้าวางข้างแก้วน้ำบนโต๊ะครัวสว่าง มีมือวางอยู่ข้างๆ','มือเลื่อนสินค้าเข้าหากล้องเบาๆ'] },
+    pain:['The presenter at a kitchen table in the morning, looking undecided at a blank notebook','The presenter rests their chin on one hand','นักแสดงนั่งที่โต๊ะครัวตอนเช้า มองสมุดเปล่าอย่างลังเล','นักแสดงเอามือข้างหนึ่งเท้าคาง'],
+    use:['The presenter at a bright kitchen table, holding the product beside a glass of water','The presenter raises the product slightly towards the camera and smiles','นักแสดงที่โต๊ะครัวสว่าง ถือสินค้าไว้ข้างแก้วน้ำ','นักแสดงยกสินค้าเข้าหากล้องเล็กน้อยแล้วยิ้ม'] },
   'food product': {
-    pain:['A young Thai person standing in front of a nearly empty open fridge, looking undecided','The person tilts their head and sighs','คนไทยวัยหนุ่มสาวยืนหน้าตู้เย็นที่เปิดอยู่และเกือบว่าง สีหน้าลังเล','เอียงคอแล้วถอนหายใจ'],
-    use:['A young Thai person at a warm table, holding the opened product close to the mouth','The person takes one bite or sip','คนไทยวัยหนุ่มสาวที่โต๊ะโทนอุ่น ถือสินค้าที่เปิดแล้วใกล้ปาก','ชิมหนึ่งคำ'] },
+    pain:['The presenter standing in front of a nearly empty open fridge, looking undecided','The presenter tilts their head and sighs','นักแสดงยืนหน้าตู้เย็นที่เปิดอยู่และเกือบว่าง สีหน้าลังเล','นักแสดงเอียงคอแล้วถอนหายใจ'],
+    use:['The presenter at a warm table, holding the opened product close to the mouth','The presenter takes one bite or sip and smiles','นักแสดงที่โต๊ะโทนอุ่น ถือสินค้าที่เปิดแล้วใกล้ปาก','นักแสดงชิมหนึ่งคำแล้วยิ้ม'] },
   'fan': {
-    pain:['A young Thai person in a hot room, fanning themselves with a sheet of plain paper','The hand waves the paper slowly','คนไทยวัยหนุ่มสาวในห้องร้อน ใช้กระดาษเปล่าพัดตัวเอง','มือโบกกระดาษช้าๆ'],
-    use:['A young Thai person sitting comfortably in a bright room beside the running product','The hair moves lightly in the breeze','คนไทยวัยหนุ่มสาวนั่งสบายในห้องสว่าง ข้างสินค้าที่เปิดใช้งานอยู่','ผมปลิวเบาๆ ตามลม'] },
+    pain:['The presenter in a hot room, fanning themselves with a sheet of plain paper','The presenter waves the paper slowly','นักแสดงในห้องร้อน ใช้กระดาษเปล่าพัดตัวเอง','นักแสดงโบกกระดาษช้าๆ'],
+    use:['The presenter sitting comfortably beside the running product in a bright room','The presenter closes their eyes as their hair moves lightly in the breeze','นักแสดงนั่งสบายข้างสินค้าที่เปิดใช้งานในห้องสว่าง','นักแสดงหลับตา ผมปลิวเบาๆ ตามลม'] },
   'hair care product': {
-    pain:['A young Thai woman at a mirror with messy, frizzy hair','Her hand presses the hair down once','หญิงสาวชาวไทยหน้ากระจก ผมยุ่งและชี้ฟู','มือลูบผมลงหนึ่งครั้ง'],
-    use:['A young Thai woman with neat hair at a bright mirror, holding the product beside her hair','Her fingers run through her hair once','หญิงสาวชาวไทยผมเรียบร้อยหน้ากระจกสว่าง ถือสินค้าไว้ข้างผม','ใช้นิ้วสางผมหนึ่งครั้ง'] },
+    pain:['The presenter at a mirror with messy, frizzy hair','The presenter presses their hair down once with one hand','นักแสดงหน้ากระจก ผมยุ่งและชี้ฟู','นักแสดงใช้มือลูบผมลงหนึ่งครั้ง'],
+    use:['The presenter with neat hair at a bright mirror, holding the product beside the hair','The presenter runs their fingers through their hair once','นักแสดงผมเรียบร้อยหน้ากระจกสว่าง ถือสินค้าไว้ข้างผม','นักแสดงใช้นิ้วสางผมหนึ่งครั้ง'] },
   'home living product': {
-    pain:['A young Thai person standing in a plain, dull, empty room','The person looks around slowly','คนไทยวัยหนุ่มสาวยืนในห้องว่างที่ดูจืดชืด','หันมองรอบห้องช้าๆ'],
-    use:['A young Thai person relaxing in a cozy room with the product close beside them','One hand rests gently on the product','คนไทยวัยหนุ่มสาวพักผ่อนในห้องอบอุ่น มีสินค้าอยู่ใกล้ตัว','มือข้างหนึ่งวางลงบนสินค้าเบาๆ'] },
+    pain:['The presenter standing in a plain, dull, empty room','The presenter looks around the room slowly','นักแสดงยืนในห้องว่างที่ดูจืดชืด','นักแสดงหันมองรอบห้องช้าๆ'],
+    use:['The presenter relaxing in a cozy room with the product close beside them','The presenter rests one hand gently on the product','นักแสดงพักผ่อนในห้องอบอุ่น มีสินค้าอยู่ใกล้ตัว','นักแสดงวางมือข้างหนึ่งลงบนสินค้าเบาๆ'] },
   'pet product': {
-    pain:['A Thai pet owner in a living room with plain pet toys scattered on the floor, a dog sitting nearby','The owner picks up one toy','เจ้าของสัตว์เลี้ยงชาวไทยในห้องนั่งเล่นที่มีของเล่นสัตว์เลี้ยงเกลื่อนพื้น มีสุนัขนั่งอยู่ใกล้ๆ','หยิบของเล่นขึ้นมาหนึ่งชิ้น'],
-    use:['A friendly pet sitting next to the product in a sunny home corner','The pet steps closer and sniffs the product','สัตว์เลี้ยงท่าทางเป็นมิตรนั่งข้างสินค้าในมุมบ้านที่มีแดด','สัตว์เลี้ยงขยับเข้ามาดมสินค้า'] },
+    pain:['The presenter in a living room with plain pet toys scattered on the floor, a dog sitting nearby','The presenter picks up one toy','นักแสดงในห้องนั่งเล่นที่มีของเล่นสัตว์เลี้ยงเกลื่อนพื้น มีสุนัขนั่งอยู่ใกล้ๆ','นักแสดงหยิบของเล่นขึ้นมาหนึ่งชิ้น'],
+    use:['The presenter kneeling in a sunny home corner beside the product, a friendly pet next to it','The pet steps closer and sniffs the product while the presenter smiles','นักแสดงนั่งคุกเข่าในมุมบ้านที่มีแดดข้างสินค้า มีสัตว์เลี้ยงท่าทางเป็นมิตรอยู่ข้างๆ','สัตว์เลี้ยงขยับเข้ามาดมสินค้า นักแสดงยิ้ม'] },
   'product shown in the reference image': {
-    pain:['A young Thai person at a table with an opened plain parcel, looking disappointed','The person sighs softly','คนไทยวัยหนุ่มสาวที่โต๊ะ มีพัสดุธรรมดาที่เปิดแล้ว สีหน้าผิดหวัง','ถอนหายใจเบาๆ'],
-    use:['A young Thai person in a bright home holding the product at chest height','The hands tilt the product gently towards the camera','คนไทยวัยหนุ่มสาวในบ้านที่สว่าง ถือสินค้าระดับอก','มือเอียงสินค้าเข้าหากล้องเบาๆ'] }
+    pain:['The presenter at a table with an opened plain parcel, looking disappointed','The presenter sighs softly','นักแสดงที่โต๊ะ มีพัสดุธรรมดาที่เปิดแล้ว สีหน้าผิดหวัง','นักแสดงถอนหายใจเบาๆ'],
+    use:['The presenter in a bright home, holding the product at chest height','The presenter tilts the product gently towards the camera','นักแสดงในบ้านที่สว่าง ถือสินค้าระดับอก','นักแสดงเอียงสินค้าเข้าหากล้องเบาๆ'] }
+};
+const ACTORS = {
+  f:{ en:'a friendly Thai woman in her late 20s with shoulder-length black hair, wearing a plain white T-shirt', th:'ผู้หญิงไทยอายุราว 28 ปี ผมดำยาวประบ่า ใส่เสื้อยืดสีขาวเรียบ หน้าตาเป็นมิตร' },
+  m:{ en:'a friendly Thai man in his late 20s with short black hair, wearing a plain white T-shirt', th:'ผู้ชายไทยอายุราว 28 ปี ผมดำสั้น ใส่เสื้อยืดสีขาวเรียบ หน้าตาเป็นมิตร' }
 };
 // จุดเด่นที่ถ่ายเป็นภาพได้: [คำที่จับ, ภาพนิ่งอังกฤษ, การขยับอังกฤษ, ภาพนิ่งไทย, การขยับไทย]
 const CUES = [
@@ -480,7 +491,7 @@ const CUES = [
   [/พกพา|พกง่าย/,'held in one hand to show its size','','ถือด้วยมือเดียวให้เห็นขนาด',''],
   [/พับ/,'unfolded and ready to fold','The product folds in one smooth motion','กางอยู่และพร้อมพับ','สินค้าพับลงในจังหวะเดียวอย่างลื่นไหล']
 ];
-function makeScenes(c, text, style, len, script) {
+function makeScenes(c, text, style, len, script, actor = 'f') {
   const first = list => (list.find(([re]) => re.test(text)) || []).slice(1);
   const [material, materialTh] = first([[/สแตนเลส\s*316/,'316 stainless steel','สแตนเลส 316'],[/สแตนเลส\s*304/,'304 stainless steel','สแตนเลส 304'],[/สแตนเลส|สเตนเลส/,'stainless steel','สแตนเลส'],[/หนังแท้/,'genuine leather','หนังแท้'],[/หนัง\s*PU/i,'PU leather','หนัง PU'],[/ผ้าฝ้าย|คอตตอน|cotton/i,'soft cotton','ผ้าฝ้ายนุ่ม'],[/ไนลอน/,'nylon','ไนลอน'],[/ไม้ไผ่/,'bamboo','ไม้ไผ่'],[/ไม้(?:สัก|โอ๊ค|จริง|แท้)/,'natural wood','ไม้ธรรมชาติ'],[/ซิลิโคน/,'silicone','ซิลิโคน'],[/เซรามิก/,'ceramic','เซรามิก'],[/อลูมิเนียม|อะลูมิเนียม/,'aluminum','อะลูมิเนียม'],[/ไมโครไฟเบอร์/,'microfiber','ไมโครไฟเบอร์']]);
   const colors = [['ดำ','black'],['ขาว','white'],['ชมพู','pink'],['แดง','red'],['ฟ้า','sky blue'],['น้ำเงิน','navy blue'],['เขียว','green'],['เหลือง','yellow'],['ม่วง','purple'],['เทา','gray'],['ครีม','cream'],['น้ำตาล','brown']].filter(([t]) => text.includes('สี' + t));
@@ -502,41 +513,42 @@ function makeScenes(c, text, style, len, script) {
     const all = b.map(x => seconds(cleanSpeech(x))), k = (script[2].from - from[1]) / Math.max(1, all.reduce((a, x) => a + x, 0));
     return b.map((x, i) => { const mid = t + all[i] * k / 2; t += all[i] * k; return [x, mid]; }); })(), [script[2].text, script[2].from]];
   lines.forEach(([x, mid], i) => { const n = i === 0 ? 0 : i === lines.length - 1 ? 2 : mid < at[1] ? 0 : mid < at[2] ? 1 : 2; say[n].push(x); });
-  const same = 'Keep the product exactly as in the reference photo: same shape, proportions, color, label and logo.';
-  const sameTh = 'รักษาสินค้าให้เหมือนรูปที่แนบทุกประการ ทั้งรูปทรง สัดส่วน สี ฉลาก และโลโก้';
-  const still = s => `Vertical 9:16 photorealistic photo. ${s} No added text, no watermark.`;
-  const stillTh = s => `ภาพถ่ายแนวตั้ง 9:16 สมจริง ${s} ไม่เพิ่มตัวหนังสือ ไม่มีลายน้ำ`;
-  const steady = 'Keep the product identical to the first frame: same shape, color, label and logo.';
-  const steadyTh = 'รักษาสินค้าให้เหมือนเฟรมแรกตลอดคลิป ทั้งรูปทรง สี ฉลาก และโลโก้';
-  const move = (s, cam, d, prodIn = true) => `Image-to-video, starting from the first frame. ${s}. Camera: ${cam}. One continuous shot in the same place.${prodIn ? ' ' + steady : ''} Audio: soft ambient sound only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`;
-  const moveTh = (s, cam, d, prodIn = true) => `สร้างวิดีโอโดยเริ่มจากเฟรมแรก ${s} มุมกล้อง: ${cam} ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม${prodIn ? ' ' + steadyTh : ''} เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที`;
+  const who = ACTORS[actor];
+  const same = `The presenter is ${who.en}. Keep the product exactly as in the reference photo: same shape, proportions, color, label and logo. No other brand logos.`;
+  const sameTh = `นักแสดงคือ${who.th} รักษาสินค้าให้เหมือนรูปที่แนบทุกประการ ทั้งรูปทรง สัดส่วน สี ฉลาก และโลโก้ ไม่มีโลโก้ยี่ห้ออื่น`;
+  const keepWho = 'Use the same presenter as in the Scene 1 image: same face, hair and clothes.';
+  const keepWhoTh = 'ใช้นักแสดงคนเดียวกับภาพ Scene 1 ทั้งใบหน้า ทรงผม และเสื้อผ้า';
+  const still = (sc, s) => `Vertical 9:16 photorealistic photo. ${s} ${sc ? keepWho + ' ' : ''}${same} Realistic skin, natural hands with five fingers. No added text, no watermark.`;
+  const stillTh = (sc, s) => `ภาพถ่ายแนวตั้ง 9:16 สมจริง ${s} ${sc ? keepWhoTh + ' ' : ''}${sameTh} ผิวสมจริง มือเป็นธรรมชาติมีห้านิ้ว ไม่เพิ่มตัวหนังสือ ไม่มีลายน้ำ`;
+  const move = (s, cam, d) => `Image-to-video, starting from the first frame. ${s}. Camera: ${cam}. One continuous shot in the same place. Keep the presenter's face, hair and clothes and the product's shape, color, label and logo identical to the first frame. Audio: soft ambient sound only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`;
+  const moveTh = (s, cam, d) => `สร้างวิดีโอโดยเริ่มจากเฟรมแรก ${s} มุมกล้อง: ${cam} ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม รักษาใบหน้า ทรงผม เสื้อผ้าของนักแสดง และรูปทรง สี ฉลาก โลโก้ของสินค้าให้เหมือนเฟรมแรกตลอดคลิป เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที`;
 
   const scene1 = style === 'pain' ? {
-    sub:'ภาพปัญหา', noRef:true,
-    shot:{ en:'Medium shot of the person and the problem. Static camera. No product in frame.', th:'ระยะกลาง เห็นคนกับปัญหา กล้องนิ่ง ยังไม่เห็นสินค้า' },
-    still:{ en:still(`${act.pain[0]}. Muted colors, flat cool light. No product, no brand logos.`), th:stillTh(`${act.pain[2]} สีหม่น แสงเย็นเรียบ ไม่มีสินค้าที่ขาย ไม่มีโลโก้`) },
-    video:{ en:move(act.pain[1], 'static', durs[0], false), th:moveTh(act.pain[3], 'กล้องนิ่ง', durs[0], false) }
+    sub:'ภาพปัญหา',
+    shot:{ en:'Medium shot of the presenter facing the problem, the product visible nearby but not used yet. Static camera.', th:'ระยะกลาง เห็นนักแสดงเจอปัญหา มีสินค้าวางให้เห็นใกล้ๆ แต่ยังไม่ได้ใช้ กล้องนิ่ง' },
+    still:{ en:still(0, `${act.pain[0]}. ${prod[0].toUpperCase() + prod.slice(1)} is placed clearly visible nearby, not in use yet. Muted colors, flat cool light.`), th:stillTh(0, `${act.pain[2]} มี${prodTh}วางให้เห็นชัดอยู่ใกล้ๆ แต่ยังไม่ได้ใช้ สีหม่น แสงเย็นเรียบ`) },
+    video:{ en:move(act.pain[1], 'static', durs[0]), th:moveTh(act.pain[3], 'กล้องนิ่ง', durs[0]) }
   } : style === 'promo' ? {
     sub:'เปิดตัวพร้อมโปร',
-    shot:{ en:'Low-angle product shot on a podium, empty top third for the price. Static camera, light sweep.', th:'มุมต่ำ สินค้าบนแท่น เว้นด้านบนไว้ใส่ราคา กล้องนิ่ง มีแสงกวาดผ่าน' },
-    still:{ en:still(`Low-angle shot of ${prod} on a glossy podium, orange and white backdrop, bright high-key light. The top third is empty for a price overlay. ${same}`), th:stillTh(`ภาพมุมต่ำของ${prodTh} บนแท่นผิวเงา ฉากหลังสีส้มขาว แสงสว่างสดใส เว้นพื้นที่หนึ่งในสามด้านบนให้ว่างไว้ใส่ราคา ${sameTh}`) },
-    video:{ en:move('The product stays still while a soft light sweeps across it', 'static', durs[0]), th:moveTh('สินค้าอยู่นิ่ง มีแสงนุ่มกวาดผ่าน', 'กล้องนิ่ง', durs[0]) }
+    shot:{ en:'Medium shot of the presenter beside the product on a podium, empty top third for the price. Static camera.', th:'ระยะกลาง นักแสดงยืนข้างสินค้าบนแท่น เว้นด้านบนไว้ใส่ราคา กล้องนิ่ง' },
+    still:{ en:still(0, `The presenter stands beside ${prod} on a glossy podium, orange and white backdrop, bright high-key light, the product facing the camera. The top third is empty for a price overlay.`), th:stillTh(0, `นักแสดงยืนข้าง${prodTh} ที่วางบนแท่นผิวเงา ฉากหลังสีส้มขาว แสงสว่างสดใส สินค้าหันเข้าหากล้อง เว้นพื้นที่หนึ่งในสามด้านบนไว้ใส่ราคา`) },
+    video:{ en:move('The presenter points at the product with one hand and nods with a confident smile', 'static', durs[0]), th:moveTh('นักแสดงชี้มือไปที่สินค้าแล้วพยักหน้ายิ้มอย่างมั่นใจ', 'กล้องนิ่ง', durs[0]) }
   } : {
     sub:'เปิดตัวสินค้า',
-    shot:{ en:'Medium close-up, product centered. Fast push-in.', th:'ระยะกลางค่อนใกล้ สินค้าอยู่กลางภาพ ดันกล้องเข้าเร็ว' },
-    still:{ en:still(`Cinematic hero shot of ${prod}, centered on ${c.set}, warm orange rim light, shallow depth of field. ${same}`), th:stillTh(`ภาพเปิดตัวแบบภาพยนตร์ของ${prodTh} วางกลางภาพ ฉาก: ${setTh} แสงขอบสีส้มอุ่น ฉากหลังเบลอ ${sameTh}`) },
-    video:{ en:move('The product stays still', 'fast smooth push-in', durs[0]), th:moveTh('สินค้าอยู่นิ่ง', 'ดันกล้องเข้าหาสินค้าอย่างรวดเร็วและลื่นไหล', durs[0]) }
+    shot:{ en:'Medium close-up of the presenter holding the product up beside the face. Fast push-in.', th:'ระยะกลางค่อนใกล้ นักแสดงชูสินค้าไว้ข้างใบหน้า ดันกล้องเข้าเร็ว' },
+    still:{ en:still(0, `The presenter holds ${prod} up beside the face with an excited, friendly expression, the product facing the camera, on ${c.set}, warm orange rim light, shallow depth of field.`), th:stillTh(0, `นักแสดงชู${prodTh}ไว้ข้างใบหน้า สีหน้าตื่นเต้นและเป็นมิตร สินค้าหันเข้าหากล้อง ฉาก: ${setTh} แสงขอบสีส้มอุ่น ฉากหลังเบลอ`) },
+    video:{ en:move('The presenter lifts the product slightly towards the camera and smiles', 'fast smooth push-in', durs[0]), th:moveTh('นักแสดงยกสินค้าเข้าหากล้องเล็กน้อยแล้วยิ้ม', 'ดันกล้องเข้าเร็วและลื่นไหล', durs[0]) }
   };
   const scenes = [scene1, {
     sub:'จุดเด่นและการใช้งาน',
-    shot:{ en:'Medium shot of real use in one place, slowly pushing in to a close-up of the product details.', th:'ระยะกลาง เห็นการใช้งานจริงในที่เดียว แล้วค่อยๆ ดันเข้าใกล้จนเห็นรายละเอียดสินค้า' },
-    still:{ en:still(`${act.use[0]}. The product is ${prod}, ${c.detail} clearly visible${cue ? ', ' + cue[1] : ''}. Warm natural daylight, realistic skin, natural hands with five fingers. ${same}`), th:stillTh(`${act.use[2]} สินค้าคือ${prodTh} เห็น${detailTh}ชัดเจน${cue ? ' ' + cue[3] : ''} แสงธรรมชาติโทนอุ่น ผิวสมจริง มือเป็นธรรมชาติมีห้านิ้ว ${sameTh}`) },
+    shot:{ en:'Medium shot of the presenter using the product in one place, slowly pushing in to a close-up of the product details.', th:'ระยะกลาง นักแสดงใช้สินค้าในที่เดียว แล้วค่อยๆ ดันเข้าใกล้จนเห็นรายละเอียดสินค้า' },
+    still:{ en:still(1, `${act.use[0]}. The product is ${prod}, ${c.detail} clearly visible${cue ? ', ' + cue[1] : ''}. Warm natural daylight.`), th:stillTh(1, `${act.use[2]} สินค้าคือ${prodTh} เห็น${detailTh}ชัดเจน${cue ? ' ' + cue[3] : ''} แสงธรรมชาติโทนอุ่น`) },
     video:{ en:move(act.use[1], `begins as a medium shot, then slowly pushes in to a close-up of ${c.detail}`, durs[1]), th:moveTh(act.use[3], `เริ่มที่ระยะกลาง แล้วค่อยๆ ดันเข้าใกล้จนเห็น${detailTh}`, durs[1]) }
   }, {
     sub:'ปิดการขาย',
-    shot:{ en:'Whole product centered and sharp, empty top for price and bottom for the shopping button. Very slow push-in.', th:'เห็นสินค้าทั้งชิ้นกลางภาพ เว้นด้านบนไว้ใส่ราคา ด้านล่างไว้ปุ่มตะกร้า ดันกล้องเข้าช้ามาก' },
-    still:{ en:still(`Clean product shot of ${prod}, whole product visible and sharp in the middle, plain orange and white backdrop. The top third and the bottom fifth are empty for price and shopping button. ${same}`), th:stillTh(`ภาพสินค้าชัดเจนของ${prodTh} เห็นทั้งชิ้นคมชัดกลางภาพ ฉากหลังเรียบสีส้มขาว เว้นหนึ่งในสามด้านบนไว้ใส่ราคา และหนึ่งในห้าด้านล่างไว้ให้ปุ่มตะกร้า ${sameTh}`) },
-    video:{ en:move('The product stays still', 'very slow gentle push-in, keeping the whole product in frame', durs[2]), th:moveTh('สินค้าอยู่นิ่ง', 'ดันเข้าช้ามาก โดยยังเห็นสินค้าทั้งชิ้น', durs[2]) }
+    shot:{ en:'Medium shot of the presenter holding the whole product towards the camera, empty top for the price and bottom for the shopping button. Very slow push-in.', th:'ระยะกลาง นักแสดงถือสินค้าทั้งชิ้นหันเข้าหากล้อง เว้นด้านบนไว้ใส่ราคา ด้านล่างไว้ปุ่มตะกร้า ดันกล้องเข้าช้ามาก' },
+    still:{ en:still(1, `The presenter faces the camera with a warm smile, holding ${prod} at chest height, the whole product visible and sharp, plain orange and white backdrop. The top third and the bottom fifth are empty for price and shopping button.`), th:stillTh(1, `นักแสดงหันหน้าเข้ากล้อง ยิ้มอบอุ่น ถือ${prodTh}ไว้ระดับอก เห็นสินค้าทั้งชิ้นคมชัด ฉากหลังเรียบสีส้มขาว เว้นหนึ่งในสามด้านบนไว้ใส่ราคา และหนึ่งในห้าด้านล่างไว้ให้ปุ่มตะกร้า`) },
+    video:{ en:move('The presenter holds the product steady towards the camera and gives a small nod', 'very slow gentle push-in, keeping the whole product in frame', durs[2]), th:moveTh('นักแสดงถือสินค้านิ่งหันเข้าหากล้อง แล้วพยักหน้าเล็กน้อย', 'ดันเข้าช้ามาก โดยยังเห็นสินค้าทั้งชิ้น', durs[2]) }
   }];
   const part = n => len === 15 ? ['Hook', 'Body', 'CTA'][n] : ['Hook + เริ่ม Body', 'Body', 'ท้าย Body + CTA'][n];
   return scenes.map((s, i) => ({ ...s, title:`Scene ${i + 1}`, part:part(i), when:`${at[i]}-${at[i + 1]} วิ`, dur:durs[i], say:say[i].join(' ') }));
@@ -584,7 +596,7 @@ function render(r) {
   $('rule').textContent = `${PLATS[r.plat].label}: ${PLATS[r.plat].rule}`;
   updateEst();
 }
-let promptLang = 'th';
+let promptLang = 'th', actor = 'f';
 function renderScenes() {
   const th = promptLang === 'th';
   [['langTh', th], ['langEn', !th]].forEach(([id, on]) => {
@@ -593,7 +605,10 @@ function renderScenes() {
   $('langTip').textContent = th
     ? 'ถ้าผลลัพธ์ใน Google Flow ไม่ตรงคำสั่ง ให้ลองสลับเป็น English เพราะ Google แนะนำภาษาอังกฤษ'
     : 'Google แนะนำให้ใช้ Prompt ภาษาอังกฤษใน Flow เพื่อผลลัพธ์ที่ดีที่สุด';
-  $('scenes').replaceChildren(...current.scenes.map(s => {
+  [['actF', actor === 'f'], ['actM', actor === 'm']].forEach(([id, on]) => {
+    $(id).className = on ? 'btn-main' : 'btn-line'; $(id).setAttribute('aria-pressed', on);
+  });
+  $('scenes').replaceChildren(...makeScenes(...current.sceneArgs, actor).map(s => {
     const box = el('section', 'flex min-w-0 flex-col rounded-xl border border-orange-200 p-4');
     const h = el('h3', 'font-bold text-stone-900', `${s.title}: ${s.sub}`);
     h.append(el('span', 'block text-sm font-semibold text-orange-800', `${s.part} · ${s.when} · คลิป ${s.dur} วินาที`));
@@ -607,11 +622,13 @@ function renderScenes() {
       b.addEventListener('click', () => copy(text, `คัดลอก ${what} ${s.title} แล้ว`));
       box.append(el('b', 'mt-4 block text-sm text-stone-900', label), p, b);
     };
-    step(s.noRef ? '1. ภาพนิ่ง (ไม่ต้องแนบรูปสินค้า)' : '1. ภาพนิ่ง (แนบรูปสินค้าจริง)', s.still[promptLang], 'Prompt ภาพนิ่ง');
+    step(s.title === 'Scene 1' ? '1. ภาพนิ่ง (แนบรูปสินค้าจริง)' : '1. ภาพนิ่ง (แนบรูปสินค้าจริง + ภาพนิ่ง Scene 1)', s.still[promptLang], 'Prompt ภาพนิ่ง');
     step('2. ทำให้ขยับ (ใช้ภาพจากขั้น 1 เป็นเฟรมแรก)', s.video[promptLang], 'Prompt วิดีโอ');
     return box;
   }));
 }
+[['actF', 'f'], ['actM', 'm']].forEach(([id, a]) =>
+  $(id).addEventListener('click', () => { actor = a; if (current) renderScenes(); }));
 [['langTh', 'th'], ['langEn', 'en']].forEach(([id, l]) =>
   $(id).addEventListener('click', () => { promptLang = l; if (current) renderScenes(); }));
 let parts = [];   // ช่องบทพูด Hook / Body / CTA
