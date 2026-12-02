@@ -78,11 +78,11 @@
           </div>
           <div class="field span2"><label for="f-outbound">เลขออเดอร์ส่งออก (Outbound) <span class="req">*</span></label>
             <div class="row"><input id="f-outbound" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="ยิงบาร์โค้ดเลขออเดอร์ที่ส่งออก">
-            <button type="button" class="btn btn-outline" data-scan="f-outbound" aria-label="สแกนเลขออเดอร์ส่งออกด้วยกล้อง">📷</button></div>
+            <button type="button" class="btn btn-outline" data-scan="f-outbound" aria-label="สแกนเลขออเดอร์ส่งออกด้วยกล้อง">📷 สแกน</button></div>
           </div>
           <div class="field span2"><label for="f-order">เลขออเดอร์รับกลับ (Return) <span class="req">*</span></label>
             <div class="row"><input id="f-order" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="ยิงบาร์โค้ดเลขออเดอร์ที่รับกลับ">
-            <button type="button" class="btn btn-outline" data-scan="f-order" aria-label="สแกนเลขออเดอร์รับกลับด้วยกล้อง">📷</button></div>
+            <button type="button" class="btn btn-outline" data-scan="f-order" aria-label="สแกนเลขออเดอร์รับกลับด้วยกล้อง">📷 สแกน</button></div>
           </div>
           <div class="field span2"><label for="f-customer">ชื่อลูกค้า <span class="req">*</span></label><input id="f-customer" maxlength="150" autocomplete="off"></div>
           <div class="field span2"><label for="f-status">สถานะสินค้า <span class="req">*</span></label>
@@ -215,8 +215,11 @@
 <!-- ---------- Camera scanner ---------- -->
 <div class="overlay" id="scan-modal" hidden>
   <div class="scan-box" role="dialog" aria-modal="true" aria-label="สแกนบาร์โค้ด">
+    <p class="muted">ให้บาร์โค้ดอยู่ในกรอบ ถ้าไม่ติด ลองขยับเข้า-ออกช้าๆ</p>
     <div id="scan-reader"></div>
-    <p class="msg error" id="scan-msg"></p>
+    <div id="scan-file-reader" aria-hidden="true"></div>
+    <p class="msg error" id="scan-msg" role="status"></p>
+    <label class="btn btn-outline file-btn wide">📸 ถ่ายรูปบาร์โค้ด<input type="file" id="scan-file" accept="image/*" capture="environment"></label>
     <button type="button" class="btn btn-outline wide" id="scan-close">ปิดกล้อง</button>
   </div>
 </div>

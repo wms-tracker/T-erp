@@ -69,3 +69,20 @@ export function normalizeInspectors(names) {
     .filter(n => n && n.length <= 80 && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()))
     .sort((a, b) => a.localeCompare(b, 'th'));
 }
+
+// ---------- เครื่องยิงบาร์โค้ดขณะแป้นพิมพ์เป็นภาษาไทย ----------
+// เครื่องยิงทำงานเหมือนคีย์บอร์ด ถ้าเครื่องตั้งภาษาไทย (เกษมณี) รหัสจะเพี้ยนเป็นตัวอักษรไทย
+// ตารางจับคู่ปุ่มเดียวกัน: แป้นอังกฤษ -> แป้นไทย (ไม่กด Shift และกด Shift)
+const EN_KEYS = '1234567890-=' + 'qwertyuiop[]\\' + "asdfghjkl;'" + 'zxcvbnm,./'
+  + '!@#$%^&*()_+' + 'QWERTYUIOP{}|' + 'ASDFGHJKL:"' + 'ZXCVBNM<>?';
+const TH_KEYS = 'ๅ/-ภถุึคตจขช' + 'ๆไำพะัีรนยบลฃ' + 'ฟหกดเ้่าสวง' + 'ผปแอิืทมใฝ'
+  + '+๑๒๓๔ู฿๕๖๗๘๙' + '๐"ฎฑธํ๊ณฯญฐ,ฅ' + 'ฤฆฏโฌ็๋ษศซ.' + '()ฉฮฺ์?ฒฬฦ';
+const TH_TO_EN = new Map([...TH_KEYS].map((th, i) => [th, [...EN_KEYS][i]]));
+
+/** แปลงกลับเป็นอังกฤษ เฉพาะเมื่อมีตัวอักษรไทย และทุกตัวมาจากแป้นไทยได้จริง ไม่งั้นคืนค่าเดิม */
+export function fixThaiLayout(text) {
+  const s = String(text ?? '');
+  if (!/[฀-๿]/.test(s)) return s;   // ช่วงอักษรไทย
+  const out = [...s].map(c => c === ' ' ? ' ' : TH_TO_EN.get(c));
+  return out.every(c => c !== undefined) ? out.join('') : s;
+}

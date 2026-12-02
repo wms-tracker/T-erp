@@ -46,3 +46,17 @@ test('รายชื่อผู้ตรวจสอบ: ตัดช่อง
   assert.deepEqual(normalizeInspectors([' สมชาย ', 'สมชาย', 'A', 'a', '', null, 'x'.repeat(81)]).sort(), ['A', 'สมชาย'].sort());
   assert.deepEqual(normalizeInspectors(undefined), []);
 });
+
+import { fixThaiLayout } from '../../js/returns-model.js';
+
+test('เครื่องยิงตอนแป้นเป็นภาษาไทย: แปลงกลับเป็นรหัสเดิม', () => {
+  assert.equal(fixThaiLayout('ฯ๊ธขถจจๅ'), 'OUT-5001');
+  assert.equal(fixThaiLayout('ฤ็?จจจจจจจจจๅ'), 'AHM0000000001');
+  assert.equal(fixThaiLayout('ๅ/-ภถุึคตจ'), '1234567890');
+});
+
+test('ไม่แตะรหัสที่ถูกอยู่แล้ว และข้อความไทยที่ไม่ได้มาจากการยิงผิดแป้น', () => {
+  for (const ok of ['OUT-5001', 'AHM0000000001', 'A.B/C', '', 'abc xyz']) assert.equal(fixThaiLayout(ok), ok);
+  assert.equal(fixThaiLayout('หมอน A1'), 'หมอน A1', 'มีตัวอังกฤษ/เลขปนกับไทย ถือว่าตั้งใจพิมพ์');
+  assert.equal(fixThaiLayout('ฝ๗'), fixThaiLayout('ฝ๗'));
+});

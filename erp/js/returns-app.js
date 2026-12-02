@@ -14,7 +14,7 @@ import {
 import { returnsFirebaseConfig } from "./returns-firebase-config.js";
 import { parseSkuText, decodeCsvBytes, skuShard, groupByShard } from "./returns-sku-import.js";
 import {
-  STATUSES, CONDITIONS, thaiDate, itemsOf, missingOf, qtyOf, missQtyOf, recorderOf, summaryText, CSV_HEADER, csvRows, normalizeInspectors
+  STATUSES, CONDITIONS, thaiDate, itemsOf, missingOf, qtyOf, missQtyOf, recorderOf, summaryText, CSV_HEADER, csvRows, normalizeInspectors, fixThaiLayout
 } from "./returns-model.js";
 
 const useEmulator = ['localhost', '127.0.0.1'].includes(location.hostname)
@@ -103,7 +103,20 @@ function setMode(mode, remember = true) {
   $('mode-pda').classList.toggle('on', mode === 'pda');
   $('mode-pc').classList.toggle('on', mode !== 'pda');
   if (remember) store.set('mode', mode);
+  syncHeadHeight();
 }
+
+// ให้แถวแท็บค้างต่อใต้หัวเว็บ: ถ้าหัวเว็บค้างอยู่ (sticky) ใช้ความสูงของมัน ไม่งั้นค้างที่ขอบบน
+function syncHeadHeight() {
+  requestAnimationFrame(() => {
+    const head = document.querySelector('.top');
+    const stuck = head && getComputedStyle(head).position === 'sticky';
+    document.documentElement.style.setProperty('--head-h', stuck ? head.offsetHeight + 'px' : '0px');
+  });
+}
+const headEl = document.querySelector('.top');
+if (headEl && window.ResizeObserver) new ResizeObserver(syncHeadHeight).observe(headEl);   // หัวเว็บเปลี่ยนความสูง (ข้อความยาว/ขึ้นบรรทัดใหม่)
+addEventListener('resize', syncHeadHeight);
 
 // ---------- Login ----------
 function showLoginTab(admin) {
@@ -435,7 +448,7 @@ function addItem(kind = 'ret', focus = false) {
   row.innerHTML = `
     <div class="f-sku"><label for="sku-${n}">รหัสสินค้า (SKU) *</label>
       <div class="row"><input id="sku-${n}" class="i-sku" list="sku-list" maxlength="100" autocomplete="off" enterkeyhint="next">
-      <button type="button" class="btn btn-outline i-scan" aria-label="สแกน SKU ด้วยกล้อง">📷</button></div></div>
+      <button type="button" class="btn btn-outline i-scan" aria-label="สแกน SKU ด้วยกล้อง">📷 สแกน</button></div></div>
     <div class="f-pname"><label for="name-${n}">ชื่อรายการสินค้า *</label><input id="name-${n}" class="i-name" maxlength="300" autocomplete="off"></div>
     <div><label for="qty-${n}">${kind === 'ret' ? 'จำนวนรับกลับ' : 'จำนวนที่ไม่ได้คืน'} *</label><input id="qty-${n}" class="i-qty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
     ${kind === 'ret' ? `<div class="f-cond"><label for="cond-${n}">สถานะก่อนเข้าคลัง *</label>
@@ -453,9 +466,18 @@ function fillName(row) {
   else if (!name && input.dataset.auto === '1') { input.value = ''; input.dataset.auto = ''; }
 }
 
+// รหัสจากเครื่องยิง: ตัดช่องว่าง และแปลงกลับถ้ายิงตอนแป้นพิมพ์เป็นภาษาไทย
+function cleanCode(input) {
+  const raw = input.value.trim();
+  const isSku = input.id === 's-sku' || input.classList.contains('i-sku');
+  const fixed = isSku && skuMap.has(raw) ? raw : fixThaiLayout(raw);   // SKU ภาษาไทยที่มีจริงในรายการ ไม่แปลง
+  input.value = fixed;
+  if (fixed !== raw) toast(`แป้นพิมพ์เป็นภาษาไทย — แปลงรหัสเป็น ${fixed} ให้แล้ว`);
+}
+
 // ใช้ร่วมกันทั้งเครื่องยิง (Enter) และกล้อง
 function scanned(input) {
-  input.value = input.value.trim();
+  cleanCode(input);
   if (!input.value) return;
   beep();
   if (input.id === 'f-outbound') {
@@ -654,7 +676,8 @@ function renderPhotos() {
   $('photo-preview').innerHTML = photos.map((p, i) => `
     <div class="thumb"><img src="${p.full}" alt="รูปที่ ${i + 1}" data-preview="${i}">
     <button type="button" data-remove="${i}" aria-label="ลบรูปที่ ${i + 1}">✕</button></div>`).join('');
-  document.querySelectorAll('.file-btn').forEach(el => {
+  // เฉพาะปุ่มรูปหลักฐาน — ปุ่มถ่ายรูปบาร์โค้ด/ไฟล์ CSV ต้องใช้ได้แม้รูปครบแล้ว
+  ['in-camera', 'in-album'].map(id => $(id).closest('.file-btn')).forEach(el => {
     const full = photos.length >= MAX_PHOTOS;
     el.classList.toggle('off', full);
     el.querySelector('input').disabled = full;
@@ -811,29 +834,70 @@ function loadScanner() {
     document.head.appendChild(s);
   });
 }
+let scanTarget = null;
+// ใช้ตัวอ่านบาร์โค้ดของเครื่อง (BarcodeDetector) เมื่อรองรับ อ่านบาร์โค้ดเส้นได้ดีกว่าไลบรารีมาก
+const newReader = id => new window.Html5Qrcode(id, { verbose: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
+
+function deliverScan(text) {
+  const input = scanTarget;
+  if (!input) return;
+  input.value = String(text).trim().slice(0, input.maxLength > 0 ? input.maxLength : 100);
+  scanned(input);
+}
+
 async function openScanner(input) {
   await closeScanner();
   const token = ++scanToken;
+  scanTarget = input;
   $('scan-msg').textContent = '';
   $('scan-modal').hidden = false;
   try {
     await loadScanner();
     if (token !== scanToken) return;
-    const s = new window.Html5Qrcode('scan-reader');
+    const s = newReader('scan-reader');
     let done = false;
-    await s.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 160 } }, async text => {
+    await s.start({ facingMode: 'environment' }, {
+      fps: 15,
+      // กรอบกว้างและเตี้ย เหมาะกับบาร์โค้ดเส้น (ยังอ่าน QR ได้)
+      qrbox: (w, h) => ({ width: Math.max(50, Math.round(w * 0.92)), height: Math.max(50, Math.round(Math.min(h * 0.7, w * 0.55))) }),
+      videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+    }, async text => {
       if (done || token !== scanToken) return;
       done = true;
       await closeScanner();
-      input.value = text.slice(0, input.maxLength > 0 ? input.maxLength : 100);
-      scanned(input);
+      deliverScan(text);
     });
     if (token !== scanToken) { await s.stop(); return; }   // ผู้ใช้กดปิดระหว่างกล้องกำลังเปิด
     scanner = s;
   } catch (err) {
-    if (token === scanToken) $('scan-msg').textContent = 'เปิดกล้องไม่ได้: ' + (err.message || err) + ' (ต้องอนุญาตกล้อง และเปิดผ่าน https)';
+    if (token === scanToken) $('scan-msg').textContent = 'เปิดกล้องสดไม่ได้: ' + (err.message || err) + ' — ใช้ปุ่ม "ถ่ายรูปบาร์โค้ด" แทนได้';
   }
 }
+
+// สำรองเมื่อกล้องสดอ่านไม่ติดหรือเปิดไม่ได้: ถ่ายรูปบาร์โค้ดแล้วอ่านจากรูป
+async function scanPhoto(fileInput) {
+  const file = fileInput.files[0];
+  fileInput.value = '';
+  if (!file) return;
+  const token = ++scanToken;
+  $('scan-msg').textContent = 'กำลังอ่านบาร์โค้ดจากรูป...';
+  try {
+    await loadScanner();
+    const live = scanner;
+    scanner = null;
+    if (live) { try { await live.stop(); live.clear(); } catch { /* ปิดไปแล้ว */ } }
+    const text = await newReader('scan-file-reader').scanFile(file, false);
+    if (token !== scanToken) return;
+    await closeScanner();
+    deliverScan(text);
+  } catch (err) {
+    if (token === scanToken) {
+      beep(false);
+      $('scan-msg').textContent = 'อ่านบาร์โค้ดจากรูปไม่ได้ — ถ่ายใหม่ให้บาร์โค้ดคมชัดและกว้างเกือบเต็มรูป หรือพิมพ์รหัสเอง';
+    }
+  }
+}
+
 async function closeScanner() {
   scanToken++;
   $('scan-modal').hidden = true;
@@ -954,6 +1018,14 @@ $('view-list').addEventListener('click', e => {
 });
 
 $('scan-close').addEventListener('click', closeScanner);
+$('scan-file').addEventListener('change', e => scanPhoto(e.target));
+// เครื่องยิงบางรุ่นส่ง Tab หรือไม่ส่งอะไรต่อท้าย: แปลงแป้นไทยตอนออกจากช่องด้วย
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (!(t.id === 'f-outbound' || t.id === 'f-order' || t.id === 's-sku' || t.classList?.contains('i-sku'))) return;
+  cleanCode(t);
+  if (t.classList.contains('i-sku')) fillName(t.closest('.item'));
+});
 $('lb-x').addEventListener('click', () => { $('lightbox').hidden = true; });
 $('lb-l').addEventListener('click', () => stepShot(-1));
 $('lb-r').addEventListener('click', () => stepShot(1));

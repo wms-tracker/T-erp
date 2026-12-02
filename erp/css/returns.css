@@ -37,7 +37,11 @@
 .brand { font-size: 1.05rem; }
 .who { margin-right: auto; font-size: .82rem; opacity: .9; }
 .top-link { color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); border-radius: 8px; padding: 7px 12px; font: inherit; font-size: .82rem; cursor: pointer; text-decoration: none; }
-.tabs { display: flex; background: #fff; border-bottom: 1px solid #dde0ea; }
+/* แถวแท็บค้างใต้หัวเว็บ: --head-h คือความสูงหัวเว็บ (ตั้งโดย returns-app.js) —
+   บน PDA/มือถือหัวเว็บไม่ค้าง (กินที่เกินไป) จึงค้างเฉพาะแถวแท็บที่ขอบบน */
+.tabs { display: flex; background: #fff; border-bottom: 1px solid #dde0ea; position: sticky; top: var(--head-h, 0px); z-index: 19; }
+body.pda .top { position: static; }
+@media (max-width: 700px) { .top { position: static; } }
 .tabs button { flex: 1; max-width: 260px; border: none; background: none; padding: 13px; font: inherit; font-weight: 600; color: #5f6368; border-bottom: 3px solid transparent; cursor: pointer; }
 .tabs button.on { color: #1a73e8; border-bottom-color: #1a73e8; }
 main { max-width: 1600px; margin: 0 auto; padding: 16px; }
@@ -148,6 +152,11 @@ body.pda .thumb button { width: 38px; height: 38px; }
 .overlay.dark { background: rgba(5,8,15,.93); }
 .scan-box { background: #fff; border-radius: 14px; padding: 14px; width: 100%; max-width: 480px; }
 #scan-reader { width: 100%; min-height: 120px; }
+/* ตัวอ่านจากรูป: ซ่อนนอกจอ แต่ต้องกว้างพอ เพราะไลบรารีย่อรูปตามความกว้างกล่องนี้ */
+#scan-file-reader { position: absolute; left: -10000px; top: 0; width: 1200px; height: 1px; overflow: hidden; }
+.scan-box { max-height: 94vh; overflow-y: auto; }
+.scan-box .file-btn { margin-bottom: 8px; }
+.row > .btn[data-scan], .row > .i-scan { white-space: nowrap; flex: 0 0 auto; }
 #lightbox figure { margin: 0; text-align: center; }
 #lightbox img { max-width: 92vw; max-height: 82vh; border-radius: 10px; }
 #lightbox figcaption { color: #ddd; font-size: .85rem; margin-top: 10px; }
