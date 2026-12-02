@@ -9,10 +9,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, query, where, orderBy, limit,
-  onSnapshot, writeBatch, serverTimestamp, FieldPath, deleteField
+  onSnapshot, writeBatch, serverTimestamp, FieldPath, deleteField, arrayUnion, arrayRemove
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import { returnsFirebaseConfig } from "./returns-firebase-config.js";
 import { parseSkuText, decodeCsvBytes, skuShard, groupByShard } from "./returns-sku-import.js";
+import {
+  STATUSES, CONDITIONS, thaiDate, itemsOf, missingOf, qtyOf, missQtyOf, recorderOf, summaryText, CSV_HEADER, csvRows, normalizeInspectors
+} from "./returns-model.js";
 
 const useEmulator = ['localhost', '127.0.0.1'].includes(location.hostname)
   && !!(new URLSearchParams(location.search).has('emulator') || sessionStorage.getItem('useFirebaseEmulator'));
@@ -35,7 +38,6 @@ if (useEmulator) {
   connectFirestoreEmulator(db, '127.0.0.1', 8085);
 }
 
-const STATUSES = ['ปกติ/ขายต่อได้', 'ชำรุด/เสียหาย', 'ส่งผิดรุ่น/ผิดไซส์', 'ไม่ครบชุด/ขาดอุปกรณ์', 'หมดอายุ', 'รอตรวจสอบเพิ่มเติม'];
 const MAX_PHOTOS = 5;
 const MAX_PHOTO_CHARS = 700000;   // กันเกินขีดจำกัด 1 MB ต่อเอกสาร
 const PAGE_SIZE = 200;
@@ -47,7 +49,6 @@ const jpegOnly = s => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s || '') 
 const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const nowTime = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const thaiDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.split('-').reverse().join('/') : (s || '-');
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('returns.' + k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem('returns.' + k, JSON.stringify(v)); } catch { /* โหมดส่วนตัว */ } },
@@ -187,6 +188,7 @@ function enterApp(s) {
   resetForm(true);
   listenRecords();
   listenSkus();
+  listenInspectors();
 }
 
 onAuthStateChanged(auth, async user => {
@@ -358,19 +360,88 @@ async function deleteSku(sku) {
   }
 }
 
+// ---------- ผู้ตรวจสอบ (ดรอปดาวน์ — เพิ่มชื่อเองได้ ใช้ร่วมกันทุกเครื่อง) ----------
+// เก็บใน returnLists/inspectors { names: [...] } เอกสารเดียว (อ่านครั้งเดียว) ลบชื่อได้เฉพาะแอดมิน
+let inspectorNames = [];
+let inspectorValue = store.get('inspector') || '';
+const inspectorRef = () => doc(db, 'returnLists', 'inspectors');
+
+function renderInspectors() {
+  const sel = $('f-inspector');
+  const names = [...inspectorNames];
+  // ชื่อที่เลือกค้างไว้ต้องไม่หาย แม้ยังไม่อยู่ในรายการ (เช่นรายการยังโหลดไม่เสร็จ)
+  if (inspectorValue && !names.some(n => n.toLowerCase() === inspectorValue.toLowerCase())) names.push(inspectorValue);
+  sel.innerHTML = '<option value="">— เลือกผู้ตรวจสอบ —</option>' + names.map(n => `<option>${esc(n)}</option>`).join('');
+  sel.value = inspectorValue;
+  $('btn-del-inspector').hidden = !(session?.isAdmin && sel.value);
+}
+
+function listenInspectors() {
+  unsubscribe.push(onSnapshot(inspectorRef(), snap => {
+    inspectorNames = normalizeInspectors(snap.data()?.names);
+    renderInspectors();
+  }, () => { /* แจ้งเตือนจาก listener หลักแล้ว */ }));
+}
+
+function chooseInspector(name) {
+  inspectorValue = name;
+  store.set('inspector', name);
+  renderInspectors();
+}
+
+async function addInspector() {
+  const name = $('f-inspector-new').value.trim();
+  if (!name) { beep(false); toast('⚠ กรุณาพิมพ์ชื่อผู้ตรวจสอบ'); return; }
+  const found = inspectorNames.find(n => n.toLowerCase() === name.toLowerCase());
+  if (found) { chooseInspector(found); $('inspector-add').hidden = true; toast('มีชื่อนี้ในรายการแล้ว — เลือกให้แล้ว'); return; }
+  if (inspectorNames.length >= 200) { toast('⚠ รายการเต็ม (สูงสุด 200 ชื่อ) ให้แอดมินลบชื่อที่ไม่ใช้ก่อน'); return; }
+  $('btn-inspector-ok').disabled = true;
+  try {
+    const batch = writeBatch(db);
+    batch.set(inspectorRef(), { names: arrayUnion(name) }, { merge: true });
+    await batch.commit();
+    inspectorNames = normalizeInspectors([...inspectorNames, name]);
+    chooseInspector(name);
+    $('f-inspector-new').value = '';
+    $('inspector-add').hidden = true;
+    toast(`✔ เพิ่มชื่อ ${name} ในรายการแล้ว`);
+  } catch (err) {
+    toast('เพิ่มชื่อไม่สำเร็จ: ' + dbErrorText(err));
+  } finally {
+    $('btn-inspector-ok').disabled = false;
+  }
+}
+
+async function deleteInspector() {
+  const name = $('f-inspector').value;
+  if (!name || !confirm(`ลบชื่อ "${name}" ออกจากรายการผู้ตรวจสอบ?\n(รายการรับคืนที่บันทึกไว้แล้วไม่ถูกแก้)`)) return;
+  try {
+    const batch = writeBatch(db);
+    batch.update(inspectorRef(), { names: arrayRemove(name) });
+    await batch.commit();
+    inspectorNames = inspectorNames.filter(n => n !== name);
+    chooseInspector('');
+    toast('ลบชื่อแล้ว');
+  } catch (err) {
+    toast('ลบไม่สำเร็จ: ' + dbErrorText(err));
+  }
+}
+
 // ---------- ฟอร์ม ----------
-function addItem(focus = false) {
+function addItem(kind = 'ret', focus = false) {
   const n = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const row = document.createElement('div');
-  row.className = 'item';
+  row.className = 'item ' + kind;
   row.innerHTML = `
     <div class="f-sku"><label for="sku-${n}">รหัสสินค้า (SKU) *</label>
       <div class="row"><input id="sku-${n}" class="i-sku" list="sku-list" maxlength="100" autocomplete="off" enterkeyhint="next">
       <button type="button" class="btn btn-outline i-scan" aria-label="สแกน SKU ด้วยกล้อง">📷</button></div></div>
     <div class="f-pname"><label for="name-${n}">ชื่อรายการสินค้า *</label><input id="name-${n}" class="i-name" maxlength="300" autocomplete="off"></div>
-    <div><label for="qty-${n}">จำนวนตีกลับ *</label><input id="qty-${n}" class="i-qty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+    <div><label for="qty-${n}">${kind === 'ret' ? 'จำนวนรับกลับ' : 'จำนวนที่ไม่ได้คืน'} *</label><input id="qty-${n}" class="i-qty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
+    ${kind === 'ret' ? `<div class="f-cond"><label for="cond-${n}">สถานะก่อนเข้าคลัง *</label>
+      <select id="cond-${n}" class="i-cond"><option value="">— เลือก —</option>${CONDITIONS.map(c => `<option>${c}</option>`).join('')}</select></div>` : ''}
     <button type="button" class="btn btn-danger i-del" aria-label="ลบรายการสินค้านี้">🗑</button>`;
-  $('items').appendChild(row);
+  $(kind === 'ret' ? 'items' : 'items-miss').appendChild(row);
   if (focus) row.querySelector('.i-sku').focus();
 }
 
@@ -387,9 +458,12 @@ function scanned(input) {
   input.value = input.value.trim();
   if (!input.value) return;
   beep();
-  if (input.id === 'f-order') {
+  if (input.id === 'f-outbound') {
     if (!timeEdited) $('f-time').value = nowTime();
-    if (records.some(r => r.orderId === input.value)) toast(`⚠ ออเดอร์ ${input.value} เคยบันทึกรับคืนแล้ว`);
+    $('f-order').focus();
+  } else if (input.id === 'f-order') {
+    if (!timeEdited) $('f-time').value = nowTime();
+    if (records.some(r => r.orderId === input.value)) toast(`⚠ ออเดอร์รับกลับ ${input.value} เคยบันทึกแล้ว`);
     $('f-customer').focus();
   } else {
     const row = input.closest('.item');
@@ -405,14 +479,17 @@ function resetForm(full = false) {
   $('f-date').value = today();
   $('f-time').value = nowTime();
   timeEdited = false;
+  $('f-outbound').value = '';
   $('f-order').value = '';
   $('f-customer').value = '';
   $('f-status').value = '';
   $('f-status-badge').innerHTML = '';
-  if (full) $('f-inspector').value = '';
+  $('f-note').value = '';
+  $('inspector-add').hidden = true;
   $('f-recorder').value = session ? `${session.name} (${session.code})` : '';
   $('items').innerHTML = '';
-  addItem();
+  $('items-miss').innerHTML = '';
+  addItem('ret');
   photos = [];
   renderPhotos();
   $('form-msg').textContent = '';
@@ -425,28 +502,49 @@ function formError(text, el) {
   el?.focus();
 }
 
+// อ่านแถวสินค้าหนึ่งกลุ่ม (kind: 'ret' รับกลับ มีสถานะก่อนเข้าคลัง / 'miss' ไม่ได้คืน) — แถวที่ SKU และชื่อว่างทั้งคู่ไม่นับ
+function readLines(boxId, kind) {
+  const label = kind === 'ret' ? 'สินค้ารับกลับ' : 'สินค้าที่ไม่ได้คืน';
+  const lines = [];
+  for (const row of $(boxId).querySelectorAll('.item')) {
+    const sku = row.querySelector('.i-sku'), name = row.querySelector('.i-name'), qtyEl = row.querySelector('.i-qty');
+    if (!sku.value.trim() && !name.value.trim()) continue;
+    const qty = Number(qtyEl.value);
+    if (!sku.value.trim()) return { error: [`กรุณาระบุ SKU ให้ครบทุกรายการ (${label})`, sku] };
+    if (!name.value.trim()) return { error: [`กรุณาระบุชื่อสินค้าให้ครบทุกรายการ (${label})`, name] };
+    if (!Number.isInteger(qty) || qty < 1) return { error: [`จำนวน (${label}) ต้องเป็นจำนวนเต็มตั้งแต่ 1`, qtyEl] };
+    const line = { sku: sku.value.trim(), name: name.value.trim(), qty };
+    if (kind === 'ret') {
+      const cond = row.querySelector('.i-cond');
+      if (!CONDITIONS.includes(cond.value)) return { error: [`กรุณาเลือกสถานะก่อนเข้าคลังของ ${line.sku}`, cond] };
+      line.condition = cond.value;
+    }
+    lines.push(line);
+  }
+  return { lines };
+}
+
 function readForm() {
   const v = id => $(id).value.trim();
   if (!v('f-date')) return formError('กรุณาระบุวันที่', $('f-date'));
   if (!v('f-time')) return formError('กรุณาระบุเวลารับคืน', $('f-time'));
-  if (!v('f-order')) return formError('กรุณาระบุเลขออเดอร์', $('f-order'));
+  if (!v('f-outbound')) return formError('กรุณาระบุเลขออเดอร์ส่งออก', $('f-outbound'));
+  if (!v('f-order')) return formError('กรุณาระบุเลขออเดอร์รับกลับ', $('f-order'));
   if (!v('f-customer')) return formError('กรุณาระบุชื่อลูกค้า', $('f-customer'));
   if (!STATUSES.includes(v('f-status'))) return formError('กรุณาเลือกสถานะสินค้า', $('f-status'));
-  const items = [];
-  for (const row of $('items').querySelectorAll('.item')) {
-    const sku = row.querySelector('.i-sku'), name = row.querySelector('.i-name'), qtyEl = row.querySelector('.i-qty');
-    const qty = Number(qtyEl.value);
-    if (!sku.value.trim()) return formError('กรุณาระบุ SKU ให้ครบทุกรายการ', sku);
-    if (!name.value.trim()) return formError('กรุณาระบุชื่อสินค้าให้ครบทุกรายการ', name);
-    if (!Number.isInteger(qty) || qty < 1) return formError('จำนวนตีกลับต้องเป็นจำนวนเต็มตั้งแต่ 1', qtyEl);
-    items.push({ sku: sku.value.trim(), name: name.value.trim(), qty });
-  }
-  if (!items.length) return formError('กรุณาเพิ่มรายการสินค้าอย่างน้อย 1 รายการ', $('btn-add-item'));
-  if (items.length > 50) return formError('เพิ่มรายการสินค้าได้ไม่เกิน 50 รายการต่อออเดอร์');
+  const ret = readLines('items', 'ret');
+  if (ret.error) return formError(...ret.error);
+  const miss = readLines('items-miss', 'miss');
+  if (miss.error) return formError(...miss.error);
+  if (!ret.lines.length && !miss.lines.length) return formError('กรุณาเพิ่มรายการสินค้าอย่างน้อย 1 รายการ', $('btn-add-item'));
+  if (ret.lines.length > 50 || miss.lines.length > 50) return formError('เพิ่มรายการสินค้าได้ไม่เกิน 50 รายการต่อกลุ่ม');
   if (pendingPhotos) return formError('กำลังย่อรูป กรุณารอสักครู่');
   if (photos.length < 1 || photos.length > MAX_PHOTOS) return formError('กรุณาแนบรูปถ่ายหลักฐาน 1–5 รูป', $('in-camera'));
-  if (!v('f-inspector')) return formError('กรุณาระบุผู้ตรวจสอบ', $('f-inspector'));
-  return { date: v('f-date'), time: v('f-time'), orderId: v('f-order'), customerName: v('f-customer'), status: v('f-status'), items, inspector: v('f-inspector') };
+  if (!v('f-inspector')) return formError('กรุณาเลือกผู้ตรวจสอบ', $('f-inspector'));
+  return {
+    date: v('f-date'), time: v('f-time'), outboundOrderId: v('f-outbound'), orderId: v('f-order'), customerName: v('f-customer'),
+    status: v('f-status'), items: ret.lines, notReturned: miss.lines, inspector: v('f-inspector'), note: v('f-note'),
+  };
 }
 
 let saving = false;
@@ -459,7 +557,7 @@ async function save() {
   $('btn-clear').disabled = true;
   try {
     const dup = await getDocs(query(collection(db, 'returnReceipts'), where('orderId', '==', data.orderId), limit(1)));
-    if (!dup.empty && !confirm(`ออเดอร์ ${data.orderId} เคยบันทึกรับคืนแล้ว\nต้องการบันทึกเพิ่มอีกรายการใช่หรือไม่?`)) return;
+    if (!dup.empty && !confirm(`ออเดอร์รับกลับ ${data.orderId} เคยบันทึกแล้ว\nต้องการบันทึกเพิ่มอีกรายการใช่หรือไม่?`)) return;
     $('form-msg').className = 'msg';
     $('form-msg').textContent = 'กำลังบันทึก... (ถ้าสัญญาณอ่อน อย่าปิดหน้านี้)';
 
@@ -477,7 +575,7 @@ async function save() {
 
     // จำเฉพาะ SKU ใหม่ (ไม่ให้ชื่อที่พิมพ์ในฟอร์มไปทับชื่อในรายการสินค้า) — แยกจากการบันทึกหลัก
     // ถ้าขั้นนี้ล้มเหลว (เช่นกฎยังไม่ได้อัปเดต) การรับคืนก็ยังถูกบันทึกแล้ว
-    const fresh = parseSkuText(data.items.filter(i => !skuMap.has(i.sku))
+    const fresh = parseSkuText([...data.items, ...data.notReturned].filter(i => !skuMap.has(i.sku))
       .map(i => `"${i.sku.replace(/"/g, '""')}"\t"${i.name.replace(/"/g, '""')}"`).join('\n')).items;
     if (fresh.length) {
       try {
@@ -492,7 +590,7 @@ async function save() {
     beep();
     toast(`✔ บันทึกรับคืนออเดอร์ ${data.orderId} แล้ว`);
     resetForm();            // คงชื่อผู้ตรวจสอบไว้สำหรับกล่องถัดไป
-    $('f-order').focus();
+    $('f-outbound').focus();
   } catch (err) {
     formError('บันทึกไม่สำเร็จ: ' + dbErrorText(err));
   } finally {
@@ -591,14 +689,11 @@ async function openRecordPhotos(r, i) {
 }
 
 // ---------- รายการ ----------
-const itemsOf = r => Array.isArray(r.items) ? r.items : [];
-const qtyOf = r => itemsOf(r).reduce((s, i) => s + (Number(i.qty) || 0), 0);
-const recorderOf = r => `${r.recordedBy?.name || '-'} (${r.recordedBy?.code || '-'})`;
 
 function applyFilters(list) {
   const q = $('q').value.trim().toLowerCase(), st = $('q-status').value, date = $('q-date').value;
   return list.filter(r => (!st || r.status === st) && (!date || r.date === date) &&
-    (!q || [r.orderId, r.customerName, r.inspector, ...itemsOf(r).flatMap(i => [i.sku, i.name])]
+    (!q || [r.orderId, r.outboundOrderId, r.customerName, r.inspector, r.note, ...[...itemsOf(r), ...missingOf(r)].flatMap(i => [i.sku, i.name, i.condition])]
       .some(v => String(v || '').toLowerCase().includes(q))));
 }
 
@@ -607,7 +702,9 @@ function shots(r, all) {
   return (all ? thumbs : thumbs.slice(0, 1)).map((t, i) =>
     `<button type="button" class="shot" data-photo="${i}" data-id="${esc(r._id)}" aria-label="ดูรูปหลักฐานขยาย"><img src="${jpegOnly(t)}" alt="" loading="lazy">${!all && thumbs.length > 1 ? `<span>${thumbs.length}</span>` : ''}</button>`).join('');
 }
-const itemLines = r => itemsOf(r).map(i => `<div><code>${esc(i.sku)}</code> ${esc(i.name)} <b>× ${Number(i.qty) || 0}</b></div>`).join('');
+const condBadge = c => { const i = CONDITIONS.indexOf(c); return c ? `<span class="cond cond-${i < 0 ? 2 : i}">${esc(c)}</span>` : ''; };
+const itemLines = r => itemsOf(r).map(i => `<div><code>${esc(i.sku)}</code> ${esc(i.name)} <b>× ${Number(i.qty) || 0}</b> ${condBadge(i.condition)}</div>`).join('')
+  + missingOf(r).map(i => `<div class="miss-line">✖ ไม่ได้คืน: <code>${esc(i.sku)}</code> ${esc(i.name)} <b>× ${Number(i.qty) || 0}</b></div>`).join('');
 const actions = r => `
   <button type="button" class="btn btn-outline mini" data-copy="${esc(r._id)}">📋 คัดลอกส่ง LINE</button>
   ${session?.isAdmin ? `<button type="button" class="btn btn-danger mini" data-delete="${esc(r._id)}">ลบ</button>` : ''}`;
@@ -618,44 +715,31 @@ function renderList() {
   // "ออเดอร์วันนี้" นับจากทุกรายการที่โหลดมา ส่วนอีก 3 ช่องนับตามตัวกรอง
   $('st-today').textContent = date && date !== today() ? '–' : new Set(records.filter(r => r.date === today()).map(r => r.orderId)).size;
   $('st-qty').textContent = list.reduce((s, r) => s + qtyOf(r), 0).toLocaleString('th-TH');
+  $('st-miss').textContent = list.reduce((s, r) => s + missQtyOf(r), 0).toLocaleString('th-TH');
   $('st-normal').textContent = list.filter(r => r.status === STATUSES[0]).length;
   $('st-problem').textContent = list.filter(r => r.status !== STATUSES[0]).length;
   $('nav-count').textContent = records.length;
   $('list-note').textContent = `แสดง ${list.length} รายการ` + (date ? ` ของวันที่ ${thaiDate(date)}`
     : !$('btn-more').hidden ? ` (ค้นหาและสถิติคิดจาก ${records.length} รายการล่าสุด — กด "โหลดรายการเก่าเพิ่ม" ด้านล่าง)` : '');
-  $('inspector-list').innerHTML = [...new Set(records.map(r => r.inspector).filter(Boolean))].map(n => `<option value="${esc(n)}">`).join('');
 
   $('rows').innerHTML = list.length ? list.map(r => `
     <tr>
-      <td class="nowrap">${esc(thaiDate(r.date))}</td><td>${esc(r.time)}</td><td class="nowrap"><b>${esc(r.orderId)}</b></td><td>${esc(r.customerName)}</td>
-      <td class="items-cell">${itemLines(r)}</td><td>${qtyOf(r)}</td><td>${statusBadge(r.status)}</td><td>${esc(r.inspector)}</td>
+      <td class="nowrap">${esc(thaiDate(r.date))}</td><td>${esc(r.time)}</td><td class="nowrap">${esc(r.outboundOrderId || '-')}</td><td class="nowrap"><b>${esc(r.orderId)}</b></td><td>${esc(r.customerName)}</td>
+      <td class="items-cell">${itemLines(r)}</td><td>${qtyOf(r)}${missQtyOf(r) ? `<div class="muted">ไม่ได้คืน ${missQtyOf(r)}</div>` : ''}</td><td>${statusBadge(r.status)}</td><td>${esc(r.inspector)}</td><td class="note-cell">${esc(r.note || '')}</td>
       <td>${esc(recorderOf(r))}<div class="muted">${esc(r.recordedBy?.station)}</div></td><td>${shots(r, false)}</td><td class="nowrap">${actions(r)}</td>
-    </tr>`).join('') : '<tr><td colspan="11" class="empty">ไม่มีรายการ</td></tr>';
+    </tr>`).join('') : '<tr><td colspan="13" class="empty">ไม่มีรายการ</td></tr>';
 
   $('cards').innerHTML = list.length ? list.map(r => `
     <article class="rc">
       <div class="rc-head"><div><div class="rc-order">${esc(r.orderId)}</div><div class="muted">${esc(thaiDate(r.date))} · ${esc(r.time)} น.</div></div>${statusBadge(r.status)}</div>
+      <div class="rc-line muted">ออเดอร์ส่งออก: ${esc(r.outboundOrderId || '-')}</div>
       <div class="rc-line">👤 ${esc(r.customerName)}</div>
       <div class="rc-line">${itemLines(r)}</div>
+      ${r.note ? `<div class="rc-line rc-note">📝 ${esc(r.note)}</div>` : ''}
       <div class="rc-line muted">ผู้ตรวจ: ${esc(r.inspector)} · ผู้ลงข้อมูล: ${esc(recorderOf(r))}</div>
       <div class="thumbs">${shots(r, true)}</div>
       <div class="rc-actions">${actions(r)}</div>
     </article>`).join('') : '<p class="empty">ไม่มีรายการ</p>';
-}
-
-function summaryText(r) {
-  return [
-    '📦 สรุปรับสินค้ารีเทิร์น',
-    `วันที่: ${thaiDate(r.date)}  เวลา: ${r.time} น.`,
-    `เลขออเดอร์: ${r.orderId}`,
-    `ลูกค้า: ${r.customerName}`,
-    'รายการ:',
-    ...itemsOf(r).map((i, n) => `${n + 1}. ${i.sku} - ${i.name} × ${i.qty}`),
-    `รวม: ${qtyOf(r)} ชิ้น`,
-    `สถานะ: ${r.status}`,
-    `ผู้ตรวจสอบ: ${r.inspector}`,
-    `ผู้ลงข้อมูล: ${recorderOf(r)}`,
-  ].join('\n');
 }
 
 async function copyText(text) {
@@ -701,11 +785,7 @@ async function exportCSV() {
     // ดึงจากเซิร์ฟเวอร์ใหม่ เพื่อให้ได้ครบ ไม่ใช่เฉพาะรายการที่โหลดบนจอ
     const list = applyFilters(toRecords(await getDocs(recordsQuery($('q-date').value))));
     if (!list.length) { toast('ไม่มีข้อมูลตามตัวกรอง'); return; }
-    const rows = [['วันที่', 'เวลา', 'เลขออเดอร์', 'ชื่อลูกค้า', 'สถานะสินค้า', 'ลำดับรายการ', 'รหัสสินค้า (SKU)', 'ชื่อสินค้า', 'จำนวนตีกลับ', 'ผู้ตรวจสอบ', 'ผู้ลงข้อมูล', 'รหัสพนักงาน', 'จุดปฏิบัติงาน', 'จำนวนรูป']];
-    list.forEach(r => itemsOf(r).forEach((i, n) => rows.push([
-      r.date, r.time, r.orderId, r.customerName, r.status, n + 1, i.sku, i.name, i.qty,
-      r.inspector, r.recordedBy?.name, r.recordedBy?.code, r.recordedBy?.station, r.photoCount,
-    ])));
+    const rows = [CSV_HEADER, ...csvRows(list)];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(x => x.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = `returns_${$('q-date').value || today()}.csv`;
@@ -817,24 +897,35 @@ $('s-rows').addEventListener('click', e => {
 $('btn-now').addEventListener('click', () => { $('f-time').value = nowTime(); timeEdited = false; });
 $('f-time').addEventListener('input', () => { timeEdited = true; });
 $('f-status').addEventListener('change', () => { $('f-status-badge').innerHTML = statusBadge($('f-status').value); });
-$('f-order').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); scanned(e.target); } });
-document.querySelector('[data-scan="f-order"]').addEventListener('click', () => openScanner($('f-order')));
-$('btn-add-item').addEventListener('click', () => addItem(true));
-$('items').addEventListener('click', e => {
-  const row = e.target.closest('.item');
-  if (e.target.closest('.i-scan')) openScanner(row.querySelector('.i-sku'));
-  if (e.target.closest('.i-del')) {
-    row.remove();
-    if (!$('items').children.length) addItem();
-  }
-});
-$('items').addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.classList.contains('i-sku')) { e.preventDefault(); scanned(e.target); }
-});
-$('items').addEventListener('input', e => {
-  if (e.target.classList.contains('i-sku')) fillName(e.target.closest('.item'));
-  if (e.target.classList.contains('i-name')) e.target.dataset.auto = '';
-});
+for (const id of ['f-outbound', 'f-order']) {
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); scanned(e.target); } });
+}
+document.querySelectorAll('[data-scan]').forEach(b => b.addEventListener('click', () => openScanner($(b.dataset.scan))));
+$('btn-add-item').addEventListener('click', () => addItem('ret', true));
+$('btn-add-miss').addEventListener('click', () => addItem('miss', true));
+for (const [boxId, kind] of [['items', 'ret'], ['items-miss', 'miss']]) {
+  $(boxId).addEventListener('click', e => {
+    const row = e.target.closest('.item');
+    if (e.target.closest('.i-scan')) openScanner(row.querySelector('.i-sku'));
+    if (e.target.closest('.i-del')) {
+      row.remove();
+      if (kind === 'ret' && !$(boxId).children.length) addItem('ret');   // รายการรับกลับต้องเหลืออย่างน้อย 1 แถวว่างให้กรอก
+    }
+  });
+  $(boxId).addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.classList.contains('i-sku')) { e.preventDefault(); scanned(e.target); }
+  });
+  $(boxId).addEventListener('input', e => {
+    if (e.target.classList.contains('i-sku')) fillName(e.target.closest('.item'));
+    if (e.target.classList.contains('i-name')) e.target.dataset.auto = '';
+  });
+}
+$('f-inspector').addEventListener('change', e => chooseInspector(e.target.value));
+$('btn-add-inspector').addEventListener('click', () => { $('inspector-add').hidden = false; $('f-inspector-new').focus(); });
+$('btn-inspector-cancel').addEventListener('click', () => { $('inspector-add').hidden = true; });
+$('btn-inspector-ok').addEventListener('click', addInspector);
+$('f-inspector-new').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addInspector(); } });
+$('btn-del-inspector').addEventListener('click', deleteInspector);
 $('in-camera').addEventListener('change', e => addPhotos(e.target));
 $('in-album').addEventListener('change', e => addPhotos(e.target));
 $('photo-preview').addEventListener('click', e => {

@@ -11,10 +11,12 @@
 .wide { width: 100%; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 14px; }
 .grid .span2 { grid-column: span 2; }
-.field input, .field select, .ctl, .item input {
+.grid .span4 { grid-column: 1 / -1; }
+.field input, .field select, .field textarea, .ctl, .item input, .item select {
   padding: 10px 12px; border: 1px solid #c9ccd8; border-radius: 8px; font: inherit; background: #fff; color: #222;
 }
 .field input[readonly] { background: #f1f3f7; color: #555; }
+.field textarea { width: 100%; resize: vertical; }
 .btn-primary { width: auto; }
 .btn:disabled { opacity: .55; cursor: not-allowed; }
 
@@ -45,7 +47,9 @@ main { max-width: 1600px; margin: 0 auto; padding: 16px; }
 /* item rows */
 .item { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) 100px auto; gap: 10px; align-items: end; padding: 10px 0; border-bottom: 1px dashed #dde0ea; margin-bottom: 8px; }
 .item label { display: block; font-size: .78rem; color: #555; margin-bottom: 4px; }
-.item input { width: 100%; }
+.item input, .item select { width: 100%; }
+.item.ret { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 76px minmax(0, 1.9fr) auto; }
+.item.miss { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) 100px auto; border-left: 3px solid #e0a000; padding-left: 10px; }
 
 /* photos */
 .file-btn { position: relative; flex: 1; }
@@ -59,6 +63,16 @@ main { max-width: 1600px; margin: 0 auto; padding: 16px; }
 .shot { padding: 0; border: none; background: none; cursor: zoom-in; position: relative; }
 .shot img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; display: block; border: 1px solid #ddd; }
 .shot span { position: absolute; right: -5px; bottom: -5px; background: #1a73e8; color: #fff; border-radius: 10px; font-size: .68rem; padding: 1px 6px; }
+
+/* สถานะก่อนเข้าคลัง */
+.cond { display: inline-block; padding: 1px 8px; border-radius: 12px; font-size: .72rem; font-weight: 700; margin-left: 4px; white-space: nowrap; }
+.cond-0 { background: #e6f4ea; color: #146c2e; }
+.cond-1 { background: #fff1d6; color: #8a5a00; }
+.cond-2 { background: #fdecea; color: #b3261e; }
+.miss-line { color: #8a5a00; }
+.note-cell { min-width: 140px; max-width: 260px; font-size: .83rem; overflow-wrap: anywhere; }
+.rc-note { background: #fffbe8; border-radius: 8px; padding: 6px 10px; }
+.section-title small { font-weight: 400; color: #5f6368; font-size: .8rem; }
 
 /* สินค้า (SKU) */
 #view-sku { max-width: 960px; margin: 0 auto; }
@@ -105,10 +119,12 @@ body.pda .card { padding: 14px; margin-bottom: 12px; }
 body.pda .grid { grid-template-columns: 1fr; }
 body.pda .grid .span2 { grid-column: auto; }
 body.pda .field label, body.pda .item label { font-size: .92rem; }
-body.pda .field input, body.pda .field select, body.pda .ctl, body.pda .item input { min-height: 54px; font-size: 1.1rem; }
+body.pda .field input, body.pda .field select, body.pda .ctl, body.pda .item input, body.pda .item select { min-height: 54px; font-size: 1.1rem; }
 body.pda .btn { min-height: 54px; font-size: 1rem; min-width: 54px; }
 body.pda .tabs button { max-width: none; padding: 16px 8px; font-size: 1rem; }
-body.pda .item { grid-template-columns: 1fr 1fr; }
+body.pda .item, body.pda .item.ret, body.pda .item.miss { grid-template-columns: 1fr 1fr; }
+body.pda .item .i-del { grid-column: 1 / -1; }
+body.pda .field textarea { font-size: 1.05rem; }
 body.pda .item .f-sku, body.pda .item .f-pname { grid-column: 1 / -1; }
 body.pda .row.wrap > .ctl { flex: 1 1 100%; }
 body.pda .row.wrap > .btn { flex: 1 1 40%; }
@@ -120,8 +136,9 @@ body.pda .thumb button { width: 38px; height: 38px; }
 @media (max-width: 700px) {
   .grid { grid-template-columns: 1fr; }
   .grid .span2 { grid-column: auto; }
-  .item { grid-template-columns: 1fr 1fr; }
+  .item, .item.ret, .item.miss { grid-template-columns: 1fr 1fr; }
   .item .f-sku, .item .f-pname { grid-column: 1 / -1; }
+  .item .i-del { grid-column: 1 / -1; }
   .who { order: 5; width: 100%; }
   .brand { margin-right: auto; }
 }

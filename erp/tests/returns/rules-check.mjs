@@ -64,6 +64,34 @@ await check('not signed in reads shard', false, get('returnSkuBook/s3'));
 await check('listed admin removes a SKU', true, commit([book('s3', { A: 'a2' })], boss));
 await check('anon deletes shard doc', false, commit([del('returnSkuBook/s3')], a));
 await check('listed admin deletes shard doc', true, commit([del('returnSkuBook/s3')], boss));
+// ฟิลด์ใหม่: เลขออเดอร์ส่งออก / สินค้าที่ไม่ได้คืน / หมายเหตุ / สถานะก่อนเข้าคลัง
+const line = (sku, qty, condition) => ({ sku, name: 'n', qty, ...(condition && { condition }) });
+const rid = suffix => id + suffix;
+await check('create with outbound id, notReturned, note, conditions', true, commit([main(rid('f1'), rec(a, { outboundOrderId: 'OUT-1', note: 'กล่องเปียก', items: [line('A', 1, 'ชำรุด')], notReturned: [line('C', 2)] })), photo(rid('f1'), 0)], a));
+await check('create where everything was not returned (items empty)', true, commit([main(rid('f2'), rec(a, { items: [], notReturned: [line('C', 2)] })), photo(rid('f2'), 0)], a));
+await check('create with no items and no notReturned', false, commit([main(rid('f3'), rec(a, { items: [] })), photo(rid('f3'), 0)], a));
+await check('create with empty items and empty notReturned', false, commit([main(rid('f4'), rec(a, { items: [], notReturned: [] })), photo(rid('f4'), 0)], a));
+await check('note over 500 chars', false, commit([main(rid('f5'), rec(a, { note: 'x'.repeat(501) })), photo(rid('f5'), 0)], a));
+await check('outboundOrderId over 80 chars', false, commit([main(rid('f6'), rec(a, { outboundOrderId: 'x'.repeat(81) })), photo(rid('f6'), 0)], a));
+await check('notReturned is not a list', false, commit([main(rid('f7'), rec(a, { notReturned: 'x' })), photo(rid('f7'), 0)], a));
+await check('notReturned over 50 lines', false, commit([main(rid('f8'), rec(a, { notReturned: Array.from({ length: 51 }, (_, i) => line('S' + i, 1)) })), photo(rid('f8'), 0)], a));
+await check('record with unknown extra field', false, commit([main(rid('f9'), rec(a, { admin: true })), photo(rid('f9'), 0)], a));
+
+// รายชื่อผู้ตรวจสอบ (ดรอปดาวน์)
+const names = (listId, list) => ({ update: { name: `${ROOT}/returnLists/${listId}`, fields: F({ names: list }) } });
+await check('anon creates inspector list', true, commit([names('inspectors', ['สมชาย'])], a));
+await check('anon adds an inspector name', true, commit([names('inspectors', ['สมชาย', 'สมหญิง'])], b));
+await check('anon removes an inspector name (shrinks)', false, commit([names('inspectors', ['สมชาย'])], a));
+await check('unlisted Google user removes an inspector name', false, commit([names('inspectors', ['สมชาย'])], other));
+await check('inspector list under another id', false, commit([names('other', ['x'])], a));
+await check('inspector list with extra field', false, commit([{ update: { name: `${ROOT}/returnLists/inspectors`, fields: F({ names: ['a', 'b', 'c'], x: 1 }) } }], a));
+await check('inspector list over 200 names', false, commit([names('inspectors', Array.from({ length: 201 }, (_, i) => 'n' + i))], a));
+await check('not signed in reads inspector list', false, get('returnLists/inspectors'));
+await check('anon reads inspector list', true, get('returnLists/inspectors', a));
+await check('listed admin removes an inspector name', true, commit([names('inspectors', ['สมชาย'])], boss));
+await check('anon deletes inspector list', false, commit([del('returnLists/inspectors')], a));
+await check('listed admin deletes inspector list', true, commit([del('returnLists/inspectors')], boss));
+for (const sfx of ['f1', 'f2']) await check('listed admin cleans up ' + sfx, true, commit([del(`returnReceipts/${rid(sfx)}/photos/0`), del('returnReceipts/' + rid(sfx))], boss));
 await check('listed admin deletes record + photo', true, commit([del(`returnReceipts/${id}/photos/0`), del('returnReceipts/' + id)], boss));
 console.log(failed ? failed + ' FAILED' : 'ALL PASSED');
 process.exitCode = failed ? 1 : 0;

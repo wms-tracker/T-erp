@@ -76,9 +76,13 @@
           <div class="field"><label for="f-time">Return Time <span class="req">*</span></label>
             <div class="row"><input type="time" id="f-time"><button type="button" class="btn btn-outline" id="btn-now">Now</button></div>
           </div>
-          <div class="field span2"><label for="f-order">เลขออเดอร์ (Order ID) <span class="req">*</span></label>
-            <div class="row"><input id="f-order" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="ยิงบาร์โค้ด หรือพิมพ์แล้วกด Enter">
-            <button type="button" class="btn btn-outline" data-scan="f-order" aria-label="สแกนเลขออเดอร์ด้วยกล้อง">📷</button></div>
+          <div class="field span2"><label for="f-outbound">เลขออเดอร์ส่งออก (Outbound) <span class="req">*</span></label>
+            <div class="row"><input id="f-outbound" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="ยิงบาร์โค้ดเลขออเดอร์ที่ส่งออก">
+            <button type="button" class="btn btn-outline" data-scan="f-outbound" aria-label="สแกนเลขออเดอร์ส่งออกด้วยกล้อง">📷</button></div>
+          </div>
+          <div class="field span2"><label for="f-order">เลขออเดอร์รับกลับ (Return) <span class="req">*</span></label>
+            <div class="row"><input id="f-order" maxlength="80" autocomplete="off" enterkeyhint="next" placeholder="ยิงบาร์โค้ดเลขออเดอร์ที่รับกลับ">
+            <button type="button" class="btn btn-outline" data-scan="f-order" aria-label="สแกนเลขออเดอร์รับกลับด้วยกล้อง">📷</button></div>
           </div>
           <div class="field span2"><label for="f-customer">ชื่อลูกค้า <span class="req">*</span></label><input id="f-customer" maxlength="150" autocomplete="off"></div>
           <div class="field span2"><label for="f-status">สถานะสินค้า <span class="req">*</span></label>
@@ -89,9 +93,17 @@
 
       <div class="card">
         <h2 class="section-title">รายการสินค้ารับกลับ</h2>
+        <p class="section-desc">สินค้าที่ได้รับคืนจริง ระบุสถานะก่อนเข้าคลังของแต่ละรายการ ถ้าสินค้ารหัสเดียวกันมีหลายสถานะ ให้เพิ่มเป็นหลายรายการ</p>
         <div id="items"></div>
-        <button type="button" class="btn btn-outline wide" id="btn-add-item">+ เพิ่มรายการสินค้า</button>
+        <button type="button" class="btn btn-outline wide" id="btn-add-item">+ เพิ่มรายการสินค้ารับกลับ</button>
         <datalist id="sku-list"></datalist>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">รายการสินค้าที่ไม่ได้คืน <small>(ถ้ามี)</small></h2>
+        <p class="section-desc">สินค้าที่อยู่ในออเดอร์ส่งออก แต่ลูกค้าไม่ได้ส่งกลับมา</p>
+        <div id="items-miss"></div>
+        <button type="button" class="btn btn-outline wide" id="btn-add-miss">+ เพิ่มรายการที่ไม่ได้คืน</button>
       </div>
 
       <div class="card">
@@ -106,8 +118,23 @@
 
       <div class="card">
         <div class="grid">
-          <div class="field span2"><label for="f-inspector">ผู้ตรวจสอบ (Inspector) <span class="req">*</span></label><input id="f-inspector" list="inspector-list" maxlength="80"><datalist id="inspector-list"></datalist></div>
+          <div class="field span2"><label for="f-inspector">ผู้ตรวจสอบ (Inspector) <span class="req">*</span></label>
+            <div class="row">
+              <select id="f-inspector"></select>
+              <button type="button" class="btn btn-outline" id="btn-add-inspector" aria-label="เพิ่มชื่อผู้ตรวจสอบใหม่ในรายการ">+ เพิ่มชื่อ</button>
+              <button type="button" class="btn btn-danger" id="btn-del-inspector" aria-label="ลบชื่อที่เลือกออกจากรายการ" hidden>🗑</button>
+            </div>
+          </div>
           <div class="field span2"><label for="f-recorder">ผู้ลงข้อมูล (Recorded By)</label><input id="f-recorder" readonly></div>
+          <div class="field span4" id="inspector-add" hidden>
+            <label for="f-inspector-new">ชื่อผู้ตรวจสอบใหม่ (จะอยู่ในรายการให้ทุกเครื่องเลือกได้)</label>
+            <div class="row">
+              <input id="f-inspector-new" maxlength="80" autocomplete="off" enterkeyhint="done">
+              <button type="button" class="btn btn-primary" id="btn-inspector-ok">บันทึกชื่อ</button>
+              <button type="button" class="btn btn-outline" id="btn-inspector-cancel">ยกเลิก</button>
+            </div>
+          </div>
+          <div class="field span4"><label for="f-note">หมายเหตุ</label><textarea id="f-note" rows="3" maxlength="500" placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)"></textarea></div>
         </div>
         <p class="msg" id="form-msg" role="status"></p>
         <div class="row">
@@ -157,13 +184,14 @@
     <section id="view-list" hidden>
       <div class="kpi-row">
         <div class="kpi-card"><div class="num" id="st-today">0</div><div class="label">ออเดอร์วันนี้</div></div>
-        <div class="kpi-card"><div class="num" id="st-qty">0</div><div class="label">จำนวนชิ้นตีกลับรวม</div></div>
+        <div class="kpi-card"><div class="num" id="st-qty">0</div><div class="label">จำนวนชิ้นรับกลับรวม</div></div>
+        <div class="kpi-card"><div class="num" id="st-miss">0</div><div class="label">จำนวนชิ้นที่ไม่ได้คืน</div></div>
         <div class="kpi-card ok"><div class="num" id="st-normal">0</div><div class="label">สภาพปกติ (ออเดอร์)</div></div>
         <div class="kpi-card kpi-critical"><div class="num" id="st-problem">0</div><div class="label">ชำรุด/มีปัญหา/รอตรวจ (ออเดอร์)</div></div>
       </div>
       <div class="card">
         <div class="row wrap">
-          <input id="q" class="grow ctl" aria-label="ค้นหา" placeholder="🔍 เลขออเดอร์ / ลูกค้า / SKU / ชื่อสินค้า / ผู้ตรวจ">
+          <input id="q" class="grow ctl" aria-label="ค้นหา" placeholder="🔍 เลขออเดอร์ / ลูกค้า / SKU / ชื่อสินค้า / ผู้ตรวจ / หมายเหตุ">
           <select id="q-status" class="ctl" aria-label="กรองตามสถานะ"></select>
           <input type="date" id="q-date" class="ctl" aria-label="กรองตามวันที่">
           <button type="button" class="btn btn-outline" id="btn-reset">ล้างตัวกรอง</button>
@@ -174,7 +202,7 @@
 
       <div class="card pc-only table-wrap">
         <table>
-          <thead><tr><th>วันที่</th><th>เวลา</th><th>เลขออเดอร์</th><th>ลูกค้า</th><th>SKU / สินค้า × จำนวน</th><th>รวม</th><th>สถานะ</th><th>ผู้ตรวจสอบ</th><th>ผู้ลงข้อมูล</th><th>รูป</th><th>จัดการ</th></tr></thead>
+          <thead><tr><th>วันที่</th><th>เวลา</th><th>ออเดอร์ส่งออก</th><th>ออเดอร์รับกลับ</th><th>ลูกค้า</th><th>SKU / สินค้า × จำนวน</th><th>รวม</th><th>สถานะ</th><th>ผู้ตรวจสอบ</th><th>หมายเหตุ</th><th>ผู้ลงข้อมูล</th><th>รูป</th><th>จัดการ</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>

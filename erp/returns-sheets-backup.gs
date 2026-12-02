@@ -25,12 +25,16 @@ const PAGE_SIZE = 100;
 const OVERLAP_MS = 10 * 60 * 1000;      // ย้อนอ่านซ้ำ 10 นาที กันรายการตกหล่น (กันซ้ำด้วยรหัสเอกสาร)
 const TIME_BUDGET_MS = 4.5 * 60 * 1000; // Apps Script จำกัดเวลารันต่อครั้ง — ที่เหลือทำต่อรอบหน้า
 
-const HEADERS = ['รหัสเอกสาร', 'บันทึกเมื่อ', 'วันที่', 'เวลา', 'เลขออเดอร์', 'ชื่อลูกค้า', 'สถานะสินค้า', 'ลำดับรายการ',
-  'รหัสสินค้า (SKU)', 'ชื่อสินค้า', 'จำนวนตีกลับ', 'ผู้ตรวจสอบ', 'ผู้ลงข้อมูล', 'รหัสพนักงาน', 'จุดปฏิบัติงาน', 'จำนวนรูป', 'ลิงก์รูป'];
+// คอลัมน์ 1–17 เหมือนเดิม (ชีตที่สร้างไว้แล้วไม่เสียหลัก) คอลัมน์ใหม่ต่อท้าย:
+// เลขออเดอร์ส่งออก / ประเภทรายการ (รับกลับ|ไม่ได้คืน) / สถานะก่อนเข้าคลัง / หมายเหตุ
+// แถวเก่าที่สำรองไว้ก่อนมีคอลัมน์ใหม่จะว่างในคอลัมน์ 18–21 (ถือเป็น "รับกลับ" ทั้งหมด)
+const HEADERS = ['รหัสเอกสาร', 'บันทึกเมื่อ', 'วันที่', 'เวลา', 'เลขออเดอร์รับกลับ', 'ชื่อลูกค้า', 'สถานะสินค้า', 'ลำดับรายการ',
+  'รหัสสินค้า (SKU)', 'ชื่อสินค้า', 'จำนวน', 'ผู้ตรวจสอบ', 'ผู้ลงข้อมูล', 'รหัสพนักงาน', 'จุดปฏิบัติงาน', 'จำนวนรูป', 'ลิงก์รูป',
+  'เลขออเดอร์ส่งออก', 'ประเภทรายการ', 'สถานะก่อนเข้าคลัง', 'หมายเหตุ'];
 
 const BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT_ID + '/databases/(default)/documents';
 // ไม่ดึง thumbs (รูปย่อ) เพื่อให้เร็ว
-const FIELDS = ['date', 'time', 'orderId', 'customerName', 'status', 'items', 'inspector', 'recordedBy', 'photoCount', 'createdAt'];
+const FIELDS = ['date', 'time', 'orderId', 'outboundOrderId', 'customerName', 'status', 'items', 'notReturned', 'inspector', 'note', 'recordedBy', 'photoCount', 'createdAt'];
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('สำรองรีเทิร์น')
@@ -92,8 +96,10 @@ function backupReturns() {
 function getSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight('bold');
+  const head = sheet.getRange(1, 1, 1, HEADERS.length);
+  // เขียนหัวตารางใหม่ถ้ายังไม่มี หรือไม่ตรง (เช่นชีตเดิมที่ยังมีแค่ 17 คอลัมน์) — ไม่แตะข้อมูลแถวอื่น
+  if (sheet.getLastRow() === 0 || head.getValues()[0].join('|') !== HEADERS.join('|')) {
+    head.setValues([HEADERS]).setFontWeight('bold');
     sheet.setFrozenRows(1);
   }
   return sheet;
@@ -155,12 +161,16 @@ function text_(v) {
 
 function toRows_(id, r, links) {
   const by = r.recordedBy || {};
-  const items = r.items && r.items.length ? r.items : [{}];
-  return items.map(function (item, n) {
-    const i = item || {};
+  // รับกลับก่อน แล้วตามด้วยไม่ได้คืน; รายการเก่าที่มีแต่ items ก็ถือเป็น "รับกลับ"
+  const lines = (r.items || []).map(function (i) { return ['รับกลับ', i || {}]; })
+    .concat((r.notReturned || []).map(function (i) { return ['ไม่ได้คืน', i || {}]; }));
+  if (!lines.length) lines.push(['รับกลับ', {}]);
+  return lines.map(function (line, n) {
+    const type = line[0], i = line[1];
     return [id, new Date(r.createdAt), text_(r.date), text_(r.time), text_(r.orderId), text_(r.customerName), text_(r.status), n + 1,
       text_(i.sku), text_(i.name), Number(i.qty) || 0, text_(r.inspector), text_(by.name), text_(by.code), text_(by.station),
-      Number(r.photoCount) || 0, n === 0 ? links.join('\n') : ''];
+      Number(r.photoCount) || 0, n === 0 ? links.join('\n') : '',
+      text_(r.outboundOrderId), type, type === 'รับกลับ' ? text_(i.condition) : '', text_(r.note)];
   });
 }
 

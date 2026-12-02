@@ -21,14 +21,18 @@ function http(url, method, body) {
 }
 
 const S = s => ({ stringValue: s });
-function seed(n, orderId, createdAt) {
+function seed(n, orderId, createdAt, legacy = false) {
   const id = `bk${run}_${n}`;
-  const item = (sku, name, qty) => ({ mapValue: { fields: { sku: S(sku), name: S(name), qty: { integerValue: String(qty) } } } });
+  const item = (sku, name, qty, condition) => ({ mapValue: { fields: { sku: S(sku), name: S(name), qty: { integerValue: String(qty) }, ...(condition && { condition: S(condition) }) } } });
   const fields = {
     date: S('2026-12-01'), time: S('10:00'), orderId: S(orderId), customerName: S('=HYPERLINK("x")'), status: S('ชำรุด/เสียหาย'),
-    items: { arrayValue: { values: [item('001', 'หมอน', 2), item('B', 'ที่นอน', 1)] } }, inspector: S('qc'),
+    items: { arrayValue: { values: [item('001', 'หมอน', 2, !legacy && 'ชำรุด'), item('B', 'ที่นอน', 1, !legacy && 'ต้องเปลี่ยนบรรจุภัณฑ์')] } }, inspector: S('qc'),
     recordedBy: { mapValue: { fields: { name: S('x'), code: S('007'), station: S('s') } } },
     photoCount: { integerValue: '1' }, createdAt: { timestampValue: createdAt },
+    ...(!legacy && {
+      outboundOrderId: S('OUT-' + orderId), note: S('=หมายเหตุ'),
+      notReturned: { arrayValue: { values: [item('C', 'ผ้าห่ม', 3)] } },
+    }),
   };
   assert.equal(http(`${EMU}/returnReceipts/${id}`, 'PATCH', JSON.stringify({ fields })).getResponseCode(), 200);
   const data = 'data:image/jpeg;base64,' + Buffer.from('fake-jpeg').toString('base64');
@@ -69,6 +73,12 @@ const ctx = vm.createContext({
 });
 vm.runInContext(source, ctx);
 
+// ชีตเดิม: หัวตารางเก่า 17 คอลัมน์ + 1 แถวข้อมูลเก่า
+const OLD_HEADER = ['รหัสเอกสาร', 'บันทึกเมื่อ', 'วันที่', 'เวลา', 'เลขออเดอร์', 'ชื่อลูกค้า', 'สถานะสินค้า', 'ลำดับรายการ', 'รหัสสินค้า (SKU)',
+  'ชื่อสินค้า', 'จำนวนตีกลับ', 'ผู้ตรวจสอบ', 'ผู้ลงข้อมูล', 'รหัสพนักงาน', 'จุดปฏิบัติงาน', 'จำนวนรูป', 'ลิงก์รูป'];
+rows.push(OLD_HEADER);
+rows.push(['old-doc', new Date('2020-01-01'), "'2020-01-01", "'08:00", "'OLD-1", "'x", "'ปกติ/ขายต่อได้", 1, "'S", "'s", 1, "'q", "'n", "'1", "'st", 1, '']);
+
 const t0 = Date.now() - 3600_000;
 const ids = [seed(1, '000123', new Date(t0).toISOString()), seed(2, 'B/2', new Date(t0 + 1000).toISOString())];
 const mine = () => rows.filter(r => ids.includes(r[0]));
@@ -79,13 +89,26 @@ assert.throws(() => ctx.backupReturns(), /simulated/);
 assert.equal(props.cursor, undefined);
 failWrites = false;
 ctx.backupReturns();
-assert.equal(mine().length, 4, 'สองรายการ รายการละ 2 สินค้า');
+assert.equal(mine().length, 6, 'สองรายการ รายการละ 2 สินค้ารับกลับ + 1 ไม่ได้คืน');
+assert.equal(rows[0].length, 21, 'หัวตารางถูกขยายเป็น 21 คอลัมน์');
+assert.equal(rows[0][4], 'เลขออเดอร์รับกลับ');
+assert.equal(rows[0][17], 'เลขออเดอร์ส่งออก');
+assert.equal(rows[1][0], 'old-doc', 'แถวข้อมูลเก่าไม่ถูกแตะ');
+assert.equal(rows[1].length, 17);
 const first = mine().find(r => r[0] === ids[0]);
 assert.equal(first[4], "'000123");
 assert.equal(first[5], "'=HYPERLINK(\"x\")");
 assert.equal(first[8], "'001");
 assert.equal(first[10], 2);
 assert.match(first[16], /drive\.test/);
+assert.equal(first[17], "'OUT-000123");
+assert.equal(first[18], 'รับกลับ');
+assert.equal(first[19], "'ชำรุด");
+assert.equal(first[20], "'=หมายเหตุ", 'หมายเหตุที่ขึ้นต้นด้วย = ต้องไม่กลายเป็นสูตร');
+const second = mine().filter(r => r[0] === ids[0])[1];
+assert.equal(second[19], "'ต้องเปลี่ยนบรรจุภัณฑ์");
+const missing = mine().filter(r => r[0] === ids[0])[2];
+assert.deepEqual([missing[7], missing[8], missing[10], missing[18], missing[19]], [3, "'C", 3, 'ไม่ได้คืน', '']);
 assert.equal([...files.keys()].filter(n => n.includes(ids[0])).length, 1);
 assert.equal(files.get([...files.keys()].find(n => n.includes(ids[0]))).bytes.toString(), 'fake-jpeg');
 console.log('PASS สำรองครบ, กันสูตรแฝง, เลข 0 นำหน้าอยู่ครบ, ฟื้นตัวหลังเขียนล้มเหลว');
@@ -97,8 +120,16 @@ console.log('PASS รันซ้ำไม่เกิดแถวซ้ำ');
 
 ids.push(seed(3, 'NEW', new Date(t0 + 2000).toISOString()));
 ctx.backupReturns();
-assert.equal(rows.length, count + 2);
+assert.equal(rows.length, count + 3);
 console.log('PASS รอบถัดไปเพิ่มเฉพาะรายการใหม่');
+
+// รายการรูปแบบเก่า (ไม่มีฟิลด์ใหม่): ยังสำรองได้ ถือเป็นรับกลับ และไม่มีค่าใหม่
+ids.push(seed(4, 'LEGACY', new Date(t0 + 3000).toISOString(), true));
+ctx.backupReturns();
+const legacyRows = mine().filter(r => r[0] === ids[3]);
+assert.equal(legacyRows.length, 2);
+assert.deepEqual(legacyRows.map(r => [r[17], r[18], r[19], r[20]]), [['', 'รับกลับ', '', ''], ['', 'รับกลับ', '', '']]);
+console.log('PASS รายการรูปแบบเก่ายังสำรองได้');
 
 // แบ่งหน้า: ลดขนาดหน้าเหลือ 1 แล้วอ่านใหม่ทั้งหมด
 const paged = vm.createContext({ ...ctx });
@@ -106,7 +137,7 @@ vm.runInContext(source.replace('const PAGE_SIZE = 100;', 'const PAGE_SIZE = 1;')
 rows.length = 0;
 for (const k of Object.keys(props)) delete props[k];
 paged.backupReturns();
-assert.equal(mine().length, 6);
+assert.equal(mine().length, 6 + 3 + 2);
 console.log('PASS อ่านหลายหน้าได้ครบ');
 
 ctx.installHourlyBackup();
