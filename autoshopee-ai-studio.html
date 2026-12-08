@@ -199,6 +199,12 @@
           <button type="button" id="actM" class="btn-line" aria-pressed="false">ผู้ชาย</button>
           <button type="button" id="newIdea" class="btn-soft">🎲 สุ่มไอเดียภาพใหม่</button>
         </div>
+        <div class="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="เสียงพูดในคลิป">
+          <span class="text-sm font-semibold text-stone-800">เสียงพูด:</span>
+          <button type="button" id="talkOff" class="btn-main" aria-pressed="true">🎙️ พากย์เองทีหลัง</button>
+          <button type="button" id="talkOn" class="btn-line" aria-pressed="false">🗣️ ให้ AI วิดีโอพูดเลย</button>
+        </div>
+        <p id="talkTip" class="mt-2 text-sm text-stone-600"></p>
         <p id="fmtFit" class="mt-2 rounded-lg bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900"></p>
         <p id="fmtNote" class="mt-2 text-sm text-stone-600"></p>
         <p id="sceneTip" class="mt-3 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900"></p>
@@ -646,7 +652,7 @@ const CUES = [
   [/พกพา|พกง่าย/,'held in one hand to show its size','','ถือด้วยมือเดียวให้เห็นขนาด',''],
   [/พับ/,'unfolded and ready to fold','The product folds in one smooth motion','กางอยู่และพร้อมพับ','สินค้าพับลงในจังหวะเดียวอย่างลื่นไหล']
 ];
-function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {}, fmt = 'presenter') {
+function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {}, fmt = 'presenter', talk = false) {
   const first = list => (list.find(([re]) => re.test(text)) || []).slice(1);
   const [material, materialTh] = first([[/สแตนเลส\s*316/,'316 stainless steel','สแตนเลส 316'],[/สแตนเลส\s*304/,'304 stainless steel','สแตนเลส 304'],[/สแตนเลส|สเตนเลส/,'stainless steel','สแตนเลส'],[/หนังแท้/,'genuine leather','หนังแท้'],[/หนัง\s*PU/i,'PU leather','หนัง PU'],[/ผ้าฝ้าย|คอตตอน|cotton/i,'soft cotton','ผ้าฝ้ายนุ่ม'],[/ไนลอน/,'nylon','ไนลอน'],[/ไม้ไผ่/,'bamboo','ไม้ไผ่'],[/ไม้(?:สัก|โอ๊ค|จริง|แท้)/,'natural wood','ไม้ธรรมชาติ'],[/ซิลิโคน/,'silicone','ซิลิโคน'],[/เซรามิก/,'ceramic','เซรามิก'],[/อลูมิเนียม|อะลูมิเนียม/,'aluminum','อะลูมิเนียม'],[/ไมโครไฟเบอร์/,'microfiber','ไมโครไฟเบอร์']]);
   const colors = [['ดำ','black'],['ขาว','white'],['ชมพู','pink'],['แดง','red'],['ฟ้า','sky blue'],['น้ำเงิน','navy blue'],['เขียว','green'],['เหลือง','yellow'],['ม่วง','purple'],['เทา','gray'],['ครีม','cream'],['น้ำตาล','brown']].filter(([t]) => text.includes('สี' + t));
@@ -667,7 +673,9 @@ function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {},
   const lines = [[script[0].text, from[0]], ...(() => { let t = from[1]; const b = script[1].parts || [script[1].text];
     const all = b.map(x => seconds(cleanSpeech(x))), k = (script[2].from - from[1]) / Math.max(1, all.reduce((a, x) => a + x, 0));
     return b.map((x, i) => { const mid = t + all[i] * k / 2; t += all[i] * k; return [x, mid]; }); })(), [script[2].text, script[2].from]];
-  lines.forEach(([x, mid], i) => { const n = i === 0 ? 0 : i === lines.length - 1 ? 2 : mid < at[1] ? 0 : mid < at[2] ? 1 : 2; say[n].push(x); });
+  const lastLine = [-1, -1, -1];
+  lines.forEach(([x, mid], i) => { const n = i === 0 ? 0 : i === lines.length - 1 ? 2 : mid < at[1] ? 0 : mid < at[2] ? 1 : 2; say[n].push(x); lastLine[n] = i; });
+  // ฉากที่จบช่วงพูด (Hook / ท้าย Body / CTA) ได้คำลงท้าย ค่ะ/ครับ
   const who = ACTORS[actor];
   const same = `The presenter is ${who.en}. Keep the product exactly as in the reference photo: same shape, proportions, color, label and logo. No other brand logos.`;
   const sameTh = `นักแสดงคือ${who.th} รักษาสินค้าให้เหมือนรูปที่แนบทุกประการ ทั้งรูปทรง สัดส่วน สี ฉลาก และโลโก้ ไม่มีโลโก้ยี่ห้ออื่น`;
@@ -846,12 +854,31 @@ function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {},
     still:{ en:still(1, `${ct.still.en} Plain orange and white backdrop. The top third and the bottom fifth are empty for price and shopping button. ${look[0]}`), th:stillTh(1, `${ct.still.th} ฉากหลังเรียบสีส้มขาว เว้นหนึ่งในสามด้านบนไว้ใส่ราคา และหนึ่งในห้าด้านล่างไว้ให้ปุ่มตะกร้า ${look[1]}`) },
     video:{ en:move(ct.move.en, ct.cam.en, durs[2]), th:moveTh(ct.move.th, ct.cam.th, durs[2]) }
   }];
+  // ให้ AI วิดีโอพูดเอง: ใส่บทพูดของฉากลงในคำสั่งวิดีโอแทนเสียงพากย์ทีหลัง
+  if (talk) {
+    const partEnd = new Set([0, lines.length - 2, lines.length - 1]);
+    const female = actor !== 'm', sex = female ? ['female', 'ผู้หญิง'] : ['male', 'ผู้ชาย'];
+    scenes.forEach((sc, i) => {
+      let line = cleanSpeech(say[i].join(' ')).replace(/\n/g, ' ').replace(/["“”]/g, "'").trim();
+      if (line && partEnd.has(lastLine[i])) line = withParticle(line, female ? 'ค่ะ' : 'ครับ');
+      const onCam = fmt === 'presenter' && i !== 1;   // ฉาก 2 นักแสดงกำลังใช้สินค้า จึงพากย์ทับแทนการพูดเข้ากล้อง
+      const voice = fmt === 'presenter' ? ["the presenter's voice", 'เสียงของนักแสดง'] : [`a warm, friendly Thai ${sex[0]} voice`, `เสียง${sex[1]}ไทย น้ำเสียงอบอุ่นเป็นกันเอง`];
+      const en = !line ? 'Audio: soft ambient sound only, nobody speaks, no music.'
+        : onCam ? `Audio: the presenter looks into the camera and says in Thai, in a warm, natural and lively voice: "${line}" Clear speech with accurate lip-sync, natural pace, finishing within the clip. Soft ambient sound, no music, no other voices.`
+        : `Audio: voice-over in Thai in ${voice[0]}, natural pace, finishing within the clip: "${line}"${fmt === 'presenter' ? ' The presenter\'s lips do not move.' : ''} Soft ambient sound, no music, no other voices.`;
+      const th = !line ? 'เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ ไม่มีใครพูด ไม่มีเพลง'
+        : onCam ? `เสียง: นักแสดงมองกล้องแล้วพูดเป็นภาษาไทย น้ำเสียงอบอุ่น เป็นธรรมชาติ มีชีวิตชีวา ว่า "${line}" พูดชัด ปากขยับตรงกับคำพูด จังหวะเป็นธรรมชาติ และพูดจบภายในคลิป มีเสียงบรรยากาศเบาๆ ไม่มีเพลง ไม่มีเสียงคนอื่น`
+        : `เสียง: เสียงบรรยายภาษาไทยด้วย${voice[1]} จังหวะเป็นธรรมชาติ พูดจบภายในคลิป ว่า "${line}"${fmt === 'presenter' ? ' นักแสดงไม่ได้ขยับปากพูด' : ''} มีเสียงบรรยากาศเบาๆ ไม่มีเพลง ไม่มีเสียงคนอื่น`;
+      sc.video = { en:sc.video.en.replace(/Audio: [^.]*\./, en), th:sc.video.th.replace(/เสียง: .*?ไม่มีเพลง/, th) };
+      sc.spoken = line;
+    });
+  }
   // แผนตัดต่อใน CapCut
   const short = (t, max = 24) => { t = (t || '').trim(); if (t.length <= max) return t; const i = t.lastIndexOf(' ', max); return (i > 8 ? t.slice(0, i) : t.slice(0, max)) + '…'; };
   const feats = (extra.feats || []).slice(0, 2).map(f => short(f));
   const edit = [
     `ข้อความตัวใหญ่ "${short(script[0].text, 40)}" ทันทีตั้งแต่เฟรมแรก · เสียง whoosh ตอนเปิด · ไม่ใส่อินโทร`,
-    `${feats.length ? `ข้อความเด้งขึ้นตามเสียงพูด: ${feats.map(f => '✓ ' + f).join(' / ')} · ` : ''}ใส่ซับไตเติลทั้งคลิป · เสียง pop ตอนข้อความขึ้น`,
+    `${feats.length ? `ข้อความเด้งขึ้นตามเสียงพูด: ${feats.map(f => '✓ ' + f).join(' / ')} · ` : ''}${talk ? 'ใส่ซับไตเติลด้วยคำบรรยายอัตโนมัติจากเสียงในคลิป' : 'ใส่ซับไตเติลทั้งคลิป'} · เสียง pop ตอนข้อความขึ้น`,
     `ข้อความ "${extra.price ? short(extra.price) : 'โปรพิเศษวันนี้'}" ด้านบน + ลูกศรชี้ไปที่ปุ่มสั่งซื้อ${extra.place ? ` (${extra.place})` : ''} · เสียง ding ตอนราคาขึ้น`
   ];
   const part = n => len === 15 ? ['Hook', 'Body', 'CTA'][n] : ['Hook + เริ่ม Body', 'Body', 'ท้าย Body + CTA'][n];
@@ -871,6 +898,15 @@ const SAY = [
 ];
 const cleanSpeech = s => SAY.reduce((t, [re, to]) => t.replace(re, to), s.replace(/\[[^\]]*\]/g, '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, ''))
   .replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{2,}/g, '\n').trim();
+
+// เติมคำลงท้ายท้ายช่วงพูด (ค่ะ/คะ/ครับ) ให้ฟังเหมือนคนคุย
+function withParticle(t, p) {
+  const m = t.trim().match(/^([\s\S]*?)([!?.\s]*)$/);
+  let core = m[1].replace(/\s*(?:ค่ะ|คะ|ครับ)$/, ''), end = m[2].trim();
+  if (!core || !p) return core + end;
+  const ask = end.includes('?') || /(ไหม|มั้ย|หรือเปล่า|รึเปล่า|หรือยัง|ใช่ไหม)$/.test(core) || /นะ$/.test(core);
+  return core + (p === 'ค่ะ' && ask ? 'คะ' : p) + end;
+}
 
 /* ---------- 7) แสดงผล ---------- */
 let current = null;
@@ -899,11 +935,11 @@ function render(r) {
   $('sceneTip').textContent = (r.len === 15
     ? 'Google Flow: เลือก Frames to Video, Veo 3.1 Lite, 9:16 ความยาว 4, 8 และ 4 วินาที รวม 16 วินาที แล้วตัด Scene 1 เหลือ 3 วินาทีใน CapCut'
     : 'Google Flow (เว็บ): เลือก Frames to Video, Omni 1.2 Flash, 9:16 และ 10 วินาทีทั้ง 3 ฉาก รวม 30 วินาที')
-    + ' ถ้า Kling ไม่มีความยาวนี้ ให้เลือกที่ยาวกว่าแล้วตัด ก่อนใส่เสียงพากย์ให้ปิดเสียงคลิปถ้ามีเสียงพูดหรือเพลงติดมา ช่วงเวลาบทพูดเป็นค่าประมาณ' + (r.style === 'pain' ? ' เพลง: เริ่มเบาและหม่นใน Scene 1 แล้วเปลี่ยนเป็นเพลงสดใสตอนเข้า Scene 2' : ' เพลง: จังหวะเร็ว เปิดเบาๆ ใต้เสียงพากย์ ตัดภาพให้ตรงจังหวะเพลง');
+    + ' ถ้า Kling ไม่มีความยาวนี้ ให้เลือกที่ยาวกว่าแล้วตัด ช่วงเวลาบทพูดเป็นค่าประมาณ' + (r.style === 'pain' ? ' เพลง: เริ่มเบาและหม่นใน Scene 1 แล้วเปลี่ยนเป็นเพลงสดใสตอนเข้า Scene 2' : ' เพลง: จังหวะเร็ว เปิดเบาๆ ใต้เสียงพากย์ ตัดภาพให้ตรงจังหวะเพลง');
   $('rule').textContent = `${PLATS[r.plat].label}: ${PLATS[r.plat].rule}`;
   updateEst();
 }
-let promptLang = 'th', actor = 'f', idea = 0, fmt = 'presenter', fmtFor = null;
+let promptLang = 'th', actor = 'f', idea = 0, fmt = 'presenter', fmtFor = null, talk = false;
 const FMTS = {
   presenter:['fmtP', 'นักแสดง:', 'ทุกฉากมีนักแสดงคนเดียวกันและเห็นสินค้า สร้างภาพนิ่ง Scene 1 ก่อน แล้วแนบภาพนั้นคู่กับรูปสินค้าตอนสร้างฉากอื่น ถ้าจะใช้รูปคนจริง ต้องได้รับอนุญาตจากเจ้าของรูป', '🧑 คนพรีเซนต์'],
   hands:['fmtH', 'มือของ:', 'เห็นแค่มือ ไม่เห็นหน้า เหมือนคลิปรีวิวที่ถ่ายเองด้วยมือถือ AI ไม่ต้องรักษาหน้าคนให้เหมือนกันทุกฉาก จึงพังน้อยกว่า ปุ่มผู้หญิง/ผู้ชายเลือกมือและเสียงพากย์ มีสินค้าจริงในมือ ใช้ 3 ฉากนี้เป็นสคริปต์ถ่ายเองได้เลย', '✋ เห็นแค่มือ'],
@@ -924,17 +960,21 @@ function renderScenes() {
     $(id).textContent = label + (k === fit[0] ? ' ⭐' : '');
     $(id).title = k === fit[0] ? 'แนะนำสำหรับ' + nameTh : '';
   });
+  [['talkOff', !talk], ['talkOn', talk]].forEach(([id, on]) => { $(id).className = on ? 'btn-main' : 'btn-line'; $(id).setAttribute('aria-pressed', on); });
+  $('talkTip').textContent = talk
+    ? 'บทพูดของแต่ละฉากอยู่ในคำสั่งวิดีโอแล้ว ตอนตัดต่อไม่ต้องปิดเสียงคลิป และไม่ต้องใช้สตูดิโอเสียงพากย์ เสียงแต่ละฉากอาจไม่เหมือนกันเพราะสร้างแยกกัน และภาษาไทยอาจออกเสียงเพี้ยนหรือปากไม่ตรง ถ้าไม่ชอบให้สลับกลับไปพากย์เองทีหลัง'
+    : 'คลิปจะไม่มีเสียงพูด ใช้เสียงจากสตูดิโอเสียงพากย์ด้านบน CapCut หรืออัดเสียงเอง ได้เสียงเดียวกันทั้งคลิป ถ้าคลิปมีเสียงพูดหรือเพลงติดมา ให้ปิดเสียงคลิปก่อนใส่เสียงพากย์';
   $('actLabel').textContent = FMTS[fmt][1];
   $('fmtFit').textContent = `⭐ แนะนำสำหรับ${nameTh}: ${FMTS[fit[0]][3].replace(/^\S+ /, '')} เพราะ${fit[1]}${fmt === fit[0] ? '' : ' (ตอนนี้คุณเลือกแบบอื่นอยู่)'}`;
   $('fmtNote').textContent = FMTS[fmt][2];
   [['actF', actor === 'f'], ['actM', actor === 'm']].forEach(([id, on]) => {
     $(id).className = on ? 'btn-main' : 'btn-line'; $(id).setAttribute('aria-pressed', on);
   });
-  $('scenes').replaceChildren(...makeScenes(...current.sceneArgs, actor, Math.max(0, round) + idea, current.extra, fmt).map((s, i, all) => {
+  $('scenes').replaceChildren(...makeScenes(...current.sceneArgs, actor, Math.max(0, round) + idea, current.extra, fmt, talk).map((s, i, all) => {
     const box = el('section', 'flex min-w-0 flex-col rounded-xl border border-orange-200 p-4');
     const h = el('h3', 'font-bold text-stone-900', `${s.title}: ${s.sub}`);
     h.append(el('span', 'block text-sm font-semibold text-orange-800', `${s.part} · ${s.when} · คลิป ${s.dur} วินาที`));
-    box.append(h, el('p', 'mt-2 rounded-lg bg-orange-50 px-3 py-2 text-sm text-stone-700', s.say ? `บทพูด: ${s.say}` : "ช่วงนี้ไม่มีบทพูด ใช้ภาพต่อเนื่องได้"));
+    box.append(h, el('p', 'mt-2 rounded-lg bg-orange-50 px-3 py-2 text-sm text-stone-700', s.say ? `${talk ? '🗣️ AI พูดว่า' : 'บทพูด'}: ${talk ? s.spoken : s.say}` : "ช่วงนี้ไม่มีบทพูด ใช้ภาพต่อเนื่องได้"));
     const shot = el('p', 'mt-3 text-sm leading-relaxed text-stone-800'); shot.lang = promptLang;
     shot.append(el('b', '', 'ชอต: '), s.shot[promptLang]); box.append(shot);
     const cutP = el('p', 'mt-2 rounded-lg border border-dashed border-orange-300 px-3 py-2 text-sm leading-relaxed text-stone-700');
@@ -951,20 +991,13 @@ function renderScenes() {
     return box;
   }));
 }
+[['talkOff', false], ['talkOn', true]].forEach(([id, on]) => $(id).addEventListener('click', () => { talk = on; if (current) renderScenes(); }));
 Object.entries(FMTS).forEach(([k, [id]]) => $(id).addEventListener('click', () => { fmt = k; if (current) renderScenes(); }));
 $('newIdea').addEventListener('click', () => { idea++; if (current) { renderScenes(); toast('เปลี่ยนไอเดียภาพแล้ว'); } });
 [['actF', 'f'], ['actM', 'm']].forEach(([id, a]) =>
   $(id).addEventListener('click', () => { const changed = actor !== a; actor = a; if (current) renderScenes(); if (changed) syncVoiceToActor(a); }));
 [['langTh', 'th'], ['langEn', 'en']].forEach(([id, l]) =>
   $(id).addEventListener('click', () => { promptLang = l; if (current) renderScenes(); }));
-// เติมคำลงท้ายท้ายช่วงพูด (ค่ะ/คะ/ครับ) ให้ฟังเหมือนคนคุย
-function withParticle(t, p) {
-  const m = t.trim().match(/^([\s\S]*?)([!?.\s]*)$/);
-  let core = m[1].replace(/\s*(?:ค่ะ|คะ|ครับ)$/, ''), end = m[2].trim();
-  if (!core || !p) return core + end;
-  const ask = end.includes('?') || /(ไหม|มั้ย|หรือเปล่า|รึเปล่า|หรือยัง|ใช่ไหม)$/.test(core) || /นะ$/.test(core);
-  return core + (p === 'ค่ะ' && ask ? 'คะ' : p) + end;
-}
 let parts = [];   // ช่องบทพูด Hook / Body / CTA
 const voiceText = () => parts.map(p => cleanSpeech(p.area.value)).filter(Boolean).join('\n');
 function renderVoice(r) {
