@@ -677,7 +677,7 @@ const HOWTO = [
     pose:['stands holding one handle in each hand, the rope resting behind the heels', 'ยืนถือด้ามจับมือละข้าง เชือกพาดอยู่หลังส้นเท้า'],
     move:['skips rope on the spot at a steady pace, the rope passing smoothly over the head and under the feet', 'กระโดดเชือกอยู่กับที่เป็นจังหวะ เชือกผ่านเหนือศีรษะและใต้เท้าอย่างลื่นไหล'] },
   { re:/battle\s*rope|แบทเทิล\s*โรป|เชือกสะบัด|เชือก[^\n]{0,25}(?:สปริง|ไร้สาย)|สปริง[^\n]{0,25}เชือก/i, pair:true,
-    shape:['a pair of cordless spring battle ropes: two separate short sticks, each a thick coil spring with a rubber handle and wrist strap at the top and a heavy weighted end at the bottom', 'เชือกสะบัดสปริงไร้สายหนึ่งคู่ เป็นแท่งสั้นแยกกันสองอัน แต่ละอันเป็นสปริงขดหนา มีด้ามจับยางและสายคล้องข้อมือด้านบน และปลายถ่วงน้ำหนักด้านล่าง'],
+    shape:['a pair of cordless spring battle ropes: two separate, identical long flexible spring sticks, each about as long as an arm, with a handle at the top end; their exact colors, handles and ends are copied from the reference photo', 'เชือกสะบัดสปริงไร้สายหนึ่งคู่ เป็นแท่งสปริงยาวแยกกันสองอัน หน้าตาเหมือนกัน แต่ละอันยาวประมาณช่วงแขน มีด้ามจับที่ปลายด้านบน สี ด้ามจับ และปลายแท่งเหมือนรูปสินค้าทุกอย่าง'],
     pose:['stands in a half squat with a straight back, holding one stick by its handle in each hand in front of the body, the weighted ends pointing down', 'ย่อเข่าครึ่งหนึ่ง หลังตรง ถือแท่งมือละอันที่ด้ามจับไว้ด้านหน้าลำตัว ปลายถ่วงน้ำหนักชี้ลง'],
     move:['keeps the half squat and swings both sticks up and down quickly in alternating waves, like battle rope training, the springs bending and bouncing with every swing', 'ย่อเข่าค้างไว้ แล้วสะบัดแท่งทั้งสองขึ้นลงเร็วๆ สลับซ้ายขวาเป็นจังหวะ เหมือนเล่นแบทเทิลโรป สปริงโค้งและเด้งทุกครั้งที่สะบัด'] },
   { re:/สปริงดัด|สปริงบริหาร|บาร์สปริง|power\s*twister|arm\s*blaster/i,
@@ -724,7 +724,7 @@ function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {},
   const [nameTh, setTh, detailTh] = TH[c.en];
   const prodTh = nameTh + (generic ? '' : (materialTh ? ' วัสดุ' + materialTh : '') + (colors.length === 1 ? ' สี' + colors[0][0] : '')) + ' ตามรูปสินค้าที่แนบ';
   const how = howTo(text, extra.usage);
-  const act = how ? { pain:ACT[c.en].pain, use:[`The presenter ${how.pose[0]}, in this setting: ${c.set}`, `The presenter ${how.move[0]}`, `นักแสดง${how.pose[1]} ฉาก: ${setTh}`, `นักแสดง${how.move[1]}`] } : ACT[c.en];
+  const act = how ? { pain:ACT[c.en].pain, use:[`The presenter ${how.pose[0]}, in this setting: ${c.set}`, `The presenter ${how.move[0]}, continuously for the whole clip, not just holding the product`, `นักแสดง${how.pose[1]} ฉาก: ${setTh}`, `นักแสดง${how.move[1]} ทำต่อเนื่องตลอดคลิป ไม่ใช่แค่ถือสินค้าไว้`] } : ACT[c.en];
   // ระบุให้ชัดว่าสินค้าคืออะไร เพื่อไม่ให้ AI เปลี่ยนเป็นของอื่น
   const pname = shortName(String(extra.name || ''), 60).replace(/["“”]/g, "'");
   const bare = prod.replace(/ from the reference photo$/, ''), bareTh = prodTh.replace(/ ตามรูปสินค้าที่แนบ$/, '');
@@ -755,8 +755,8 @@ function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {},
   const keepWhoTh = 'ใช้นักแสดงคนเดียวกับภาพ Scene 1 ทั้งใบหน้า ทรงผม และเสื้อผ้า';
   const still = (sc, s) => `Vertical 9:16 photorealistic photo. ${s} ${sc ? keepWho + ' ' : ''}${same} Realistic skin, natural hands with five fingers. No added text, no watermark.`;
   const stillTh = (sc, s) => `ภาพถ่ายแนวตั้ง 9:16 สมจริง ${s} ${sc ? keepWhoTh + ' ' : ''}${sameTh} ผิวสมจริง มือเป็นธรรมชาติมีห้านิ้ว ไม่เพิ่มตัวหนังสือ ไม่มีลายน้ำ`;
-  const move = (s, cam, d) => `Image-to-video, starting from the first frame. ${idV[0]} ${s}. Camera: ${cam}. Smooth, natural motion and realistic physics. One continuous shot in the same place. Keep the presenter's face, hair and clothes and the product's shape, color, label and logo identical to the first frame. Audio: soft ambient sound only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`;
-  const moveTh = (s, cam, d) => `สร้างวิดีโอโดยเริ่มจากเฟรมแรก ${idV[1]} ${s} มุมกล้อง: ${cam} การเคลื่อนไหวลื่นไหลเป็นธรรมชาติ สมจริงตามหลักฟิสิกส์ ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม รักษาใบหน้า ทรงผม เสื้อผ้าของนักแสดง และรูปทรง สี ฉลาก โลโก้ของสินค้าให้เหมือนเฟรมแรกตลอดคลิป เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที`;
+  const move = (s, cam, d) => `Image-to-video, starting from the first frame. Main action: ${s}. ${idV[0]} Camera: ${cam}. Smooth, natural motion and realistic physics. One continuous shot in the same place. Keep the presenter's face, hair and clothes and the product's shape, color, label and logo identical to the first frame. Audio: soft ambient sound only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`;
+  const moveTh = (s, cam, d) => `สร้างวิดีโอโดยเริ่มจากเฟรมแรก ท่าหลัก: ${s} ${idV[1]} มุมกล้อง: ${cam} การเคลื่อนไหวลื่นไหลเป็นธรรมชาติ สมจริงตามหลักฟิสิกส์ ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม รักษาใบหน้า ทรงผม เสื้อผ้าของนักแสดง และรูปทรง สี ฉลาก โลโก้ของสินค้าให้เหมือนเฟรมแรกตลอดคลิป เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที`;
 
   // โทนสีเดียวกันทั้งคลิป ตามสไตล์
   const look = {
@@ -835,8 +835,8 @@ function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {},
       en:`Vertical 9:16 photorealistic ${none ? 'product photo' : 'smartphone photo'}. ${en} ${whoA[0]} ${sc ? sameA[0] + ' ' : ''}${keepA[0]} ${none ? 'Crisp details.' : 'Natural hands with five fingers, realistic skin.'} ${lk[0]} No added text, no watermark.`,
       th:`ภาพถ่าย${none ? 'สินค้า' : 'จากมือถือ'}แนวตั้ง 9:16 สมจริง ${th} ${whoA[1]} ${sc ? sameA[1] + ' ' : ''}${keepA[1]} ${none ? 'รายละเอียดคมชัด' : 'มือเป็นธรรมชาติมีห้านิ้ว ผิวสมจริง'} ${lk[1]} ไม่เพิ่มตัวหนังสือ ไม่มีลายน้ำ` });
     const mv = (d, s) => ({
-      en:`Image-to-video, starting from the first frame. ${idV[0]} ${s.move[0]}. Camera: ${s.cam[0]}. Smooth, natural motion and realistic physics. One continuous shot in the same place. ${none ? 'No people appear.' : 'Only the hands are visible, never a face.'} Keep the product's shape, color, label and logo identical to the first frame. Audio: soft ambient sound and the natural sound of the product only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`,
-      th:`สร้างวิดีโอโดยเริ่มจากเฟรมแรก ${idV[1]} ${s.move[1]} มุมกล้อง: ${s.cam[1]} การเคลื่อนไหวลื่นไหลเป็นธรรมชาติ สมจริงตามหลักฟิสิกส์ ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม ${none ? 'ไม่มีคนปรากฏในภาพ' : 'เห็นแค่มือ ไม่เห็นหน้า'} รักษารูปทรง สี ฉลาก โลโก้ของสินค้าให้เหมือนเฟรมแรกตลอดคลิป เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ และเสียงจริงของสินค้า ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที` });
+      en:`Image-to-video, starting from the first frame. Main action: ${s.move[0]}. ${idV[0]} Camera: ${s.cam[0]}. Smooth, natural motion and realistic physics. One continuous shot in the same place. ${none ? 'No people appear.' : 'Only the hands are visible, never a face.'} Keep the product's shape, color, label and logo identical to the first frame. Audio: soft ambient sound and the natural sound of the product only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`,
+      th:`สร้างวิดีโอโดยเริ่มจากเฟรมแรก ท่าหลัก: ${s.move[1]} ${idV[1]} มุมกล้อง: ${s.cam[1]} การเคลื่อนไหวลื่นไหลเป็นธรรมชาติ สมจริงตามหลักฟิสิกส์ ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม ${none ? 'ไม่มีคนปรากฏในภาพ' : 'เห็นแค่มือ ไม่เห็นหน้า'} รักษารูปทรง สี ฉลาก โลโก้ของสินค้าให้เหมือนเฟรมแรกตลอดคลิป เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ และเสียงจริงของสินค้า ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที` });
     const S = (sub, shotEn, shotTh, stillEn, stillTh, move, cam) => ({ sub, shot:P(shotEn, shotTh), still:[stillEn, stillTh], move, cam });
     const space = ['The top third is calm and empty for a price overlay.', 'เว้นหนึ่งในสามด้านบนให้โล่งไว้ใส่ราคา'];
     const demo = (pre, preTh) => [`${pre}${hd[0]}, in this setting: ${c.set}. The product is ${prod}, ${c.detail} clearly visible${cueEn}.`, `${preTh}${hd[2]} ฉาก: ${setTh} สินค้าคือ${prodTh} เห็น${detailTh}ชัดเจน${cueTh}`];
@@ -1011,6 +1011,7 @@ function render(r) {
   $('sceneTip').textContent = (r.len === 15
     ? 'Google Flow: เลือก Frames to Video, Veo 3.1 Lite, 9:16 ความยาว 4, 8 และ 4 วินาที รวม 16 วินาที แล้วตัด Scene 1 เหลือ 3 วินาทีใน CapCut'
     : 'Google Flow (เว็บ): เลือก Frames to Video, Omni 1.2 Flash, 9:16 และ 10 วินาทีทั้ง 3 ฉาก รวม 30 วินาที')
+    + ' ทุกฉากต้องสร้างภาพก่อนโดยแนบรูปสินค้า แล้วใช้ภาพนั้นเป็นเฟรมแรกของวิดีโอ ภาพต้องเห็นสินค้าครบทุกชิ้น ถ้าไม่ครบหรือหน้าตาไม่ตรงให้สร้างภาพใหม่ก่อน อย่าสร้างวิดีโอจากข้อความอย่างเดียว เพราะ AI จะวาดสินค้าขึ้นเอง'
     + ' ถ้า Kling ไม่มีความยาวนี้ ให้เลือกที่ยาวกว่าแล้วตัด ช่วงเวลาบทพูดเป็นค่าประมาณ' + (r.style === 'pain' ? ' เพลง: เริ่มเบาและหม่นใน Scene 1 แล้วเปลี่ยนเป็นเพลงสดใสตอนเข้า Scene 2' : ' เพลง: จังหวะเร็ว เปิดเบาๆ ใต้เสียงพากย์ ตัดภาพให้ตรงจังหวะเพลง');
   $('rule').textContent = `${PLATS[r.plat].label}: ${PLATS[r.plat].rule}`;
   updateEst();
