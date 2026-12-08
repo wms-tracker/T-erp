@@ -536,7 +536,7 @@ function makeContent({ name, details, style, len, plat }) {
     ...(priceLine || extraPromo.length ? ['💰 ' + [priceLine, ...extraPromo].filter(Boolean).join(' · ')] : []),
     '', P.foot, tags.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n');
 
-  return { script, caption, sceneArgs: [c, name + ' ' + details, style, len, script], extra: { feats: d.feats, price: priceShort || (d.pct ? `ลด ${d.pct}%` : ''), place: P.act }, style, len, name, plat };
+  return { script, caption, sceneArgs: [c, name + ' ' + details, style, len, script], extra: { name, feats: d.feats, price: priceShort || (d.pct ? `ลด ${d.pct}%` : ''), place: P.act }, style, len, name, plat };
 }
 
 /* ---------- 5) สร้าง Prompt ไทย/อังกฤษ ---------- */
@@ -661,6 +661,13 @@ function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {},
   const [nameTh, setTh, detailTh] = TH[c.en];
   const prodTh = nameTh + (generic ? '' : (materialTh ? ' วัสดุ' + materialTh : '') + (colors.length === 1 ? ' สี' + colors[0][0] : '')) + ' ตามรูปสินค้าที่แนบ';
   const act = ACT[c.en]
+  // ระบุให้ชัดว่าสินค้าคืออะไร เพื่อไม่ให้ AI เปลี่ยนเป็นของอื่น
+  const pname = shortName(String(extra.name || ''), 60).replace(/["“”]/g, "'");
+  const bare = prod.replace(/ from the reference photo$/, ''), bareTh = prodTh.replace(/ ตามรูปสินค้าที่แนบ$/, '');
+  const tagEn = pname ? ` ("${pname}")` : '', tagTh = pname ? ` ("${pname}")` : '';
+  const kind = bare.replace(/^the /, ''), an = /^[aeiou]/.test(kind) ? 'an' : 'a';
+  const idV = [(pname ? `The product is "${pname}"${generic ? '' : `, ${an} ${kind}`}` : `The product is ${generic ? 'the item' : bare}`) + ', exactly as it looks in the first frame. It is the only product in the video and stays the same object throughout, never turning into anything else.',
+    (pname ? `สินค้าคือ "${pname}"${generic ? '' : ` (${bareTh})`}` : `สินค้าคือ${generic ? 'สินค้าในภาพ' : bareTh}`) + ' หน้าตาเหมือนในเฟรมแรกทุกประการ มีสินค้านี้ชิ้นเดียวในคลิป และเป็นชิ้นเดิมตลอด ไม่กลายเป็นของอื่น'];
   const soft = !/skincare|makeup|hair care|food|wellness/.test(c.en);
   const usable = CUES.filter(q => soft || !q[0].test('นุ่ม'));
   const cue = usable.find(q => q[0].test(text));
@@ -677,14 +684,14 @@ function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {},
   lines.forEach(([x, mid], i) => { const n = i === 0 ? 0 : i === lines.length - 1 ? 2 : mid < at[1] ? 0 : mid < at[2] ? 1 : 2; say[n].push(x); lastLine[n] = i; });
   // ฉากที่จบช่วงพูด (Hook / ท้าย Body / CTA) ได้คำลงท้าย ค่ะ/ครับ
   const who = ACTORS[actor];
-  const same = `The presenter is ${who.en}. Keep the product exactly as in the reference photo: same shape, proportions, color, label and logo. No other brand logos.`;
-  const sameTh = `นักแสดงคือ${who.th} รักษาสินค้าให้เหมือนรูปที่แนบทุกประการ ทั้งรูปทรง สัดส่วน สี ฉลาก และโลโก้ ไม่มีโลโก้ยี่ห้ออื่น`;
+  const same = `The presenter is ${who.en}. Keep the product${tagEn} exactly as in the reference photo: same shape, proportions, color, label and logo. No other brand logos.`;
+  const sameTh = `นักแสดงคือ${who.th} รักษาสินค้า${tagTh}ให้เหมือนรูปที่แนบทุกประการ ทั้งรูปทรง สัดส่วน สี ฉลาก และโลโก้ ไม่มีโลโก้ยี่ห้ออื่น`;
   const keepWho = 'Use the same presenter as in the Scene 1 image: same face, hair and clothes.';
   const keepWhoTh = 'ใช้นักแสดงคนเดียวกับภาพ Scene 1 ทั้งใบหน้า ทรงผม และเสื้อผ้า';
   const still = (sc, s) => `Vertical 9:16 photorealistic photo. ${s} ${sc ? keepWho + ' ' : ''}${same} Realistic skin, natural hands with five fingers. No added text, no watermark.`;
   const stillTh = (sc, s) => `ภาพถ่ายแนวตั้ง 9:16 สมจริง ${s} ${sc ? keepWhoTh + ' ' : ''}${sameTh} ผิวสมจริง มือเป็นธรรมชาติมีห้านิ้ว ไม่เพิ่มตัวหนังสือ ไม่มีลายน้ำ`;
-  const move = (s, cam, d) => `Image-to-video, starting from the first frame. ${s}. Camera: ${cam}. Smooth, natural motion and realistic physics. One continuous shot in the same place. Keep the presenter's face, hair and clothes and the product's shape, color, label and logo identical to the first frame. Audio: soft ambient sound only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`;
-  const moveTh = (s, cam, d) => `สร้างวิดีโอโดยเริ่มจากเฟรมแรก ${s} มุมกล้อง: ${cam} การเคลื่อนไหวลื่นไหลเป็นธรรมชาติ สมจริงตามหลักฟิสิกส์ ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม รักษาใบหน้า ทรงผม เสื้อผ้าของนักแสดง และรูปทรง สี ฉลาก โลโก้ของสินค้าให้เหมือนเฟรมแรกตลอดคลิป เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที`;
+  const move = (s, cam, d) => `Image-to-video, starting from the first frame. ${idV[0]} ${s}. Camera: ${cam}. Smooth, natural motion and realistic physics. One continuous shot in the same place. Keep the presenter's face, hair and clothes and the product's shape, color, label and logo identical to the first frame. Audio: soft ambient sound only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`;
+  const moveTh = (s, cam, d) => `สร้างวิดีโอโดยเริ่มจากเฟรมแรก ${idV[1]} ${s} มุมกล้อง: ${cam} การเคลื่อนไหวลื่นไหลเป็นธรรมชาติ สมจริงตามหลักฟิสิกส์ ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม รักษาใบหน้า ทรงผม เสื้อผ้าของนักแสดง และรูปทรง สี ฉลาก โลโก้ของสินค้าให้เหมือนเฟรมแรกตลอดคลิป เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที`;
 
   // โทนสีเดียวกันทั้งคลิป ตามสไตล์
   const look = {
@@ -757,13 +764,13 @@ function makeScenes(c, text, style, len, script, actor = 'f', v = 0, extra = {},
     const cueEn = cue ? ', ' + cue[1] : '', cueTh = cue ? ' ' + cue[3] : '';
     const whoA = none ? ['No people in the frame.', 'ไม่มีคนในภาพ'] : [`First-person point of view: only ${hand[0]} are visible, no face and no body in the frame.`, `มุมมองสายตาคนถือ เห็นแค่${hand[1]} ไม่เห็นหน้าและลำตัว`];
     const sameA = none ? ['Same place, surface and light as the Scene 1 image.', 'สถานที่ พื้นผิว และแสงเดียวกับภาพ Scene 1'] : ['Same hands, same place and light as the Scene 1 image.', 'มือเดิม สถานที่และแสงเดียวกับภาพ Scene 1'];
-    const keepA = ['Keep the product exactly as in the reference photo: same shape, proportions, color, label and logo. No other brand logos.', 'รักษาสินค้าให้เหมือนรูปที่แนบทุกประการ ทั้งรูปทรง สัดส่วน สี ฉลาก และโลโก้ ไม่มีโลโก้ยี่ห้ออื่น'];
+    const keepA = [`Keep the product${tagEn} exactly as in the reference photo: same shape, proportions, color, label and logo. No other brand logos.`, `รักษาสินค้า${tagTh}ให้เหมือนรูปที่แนบทุกประการ ทั้งรูปทรง สัดส่วน สี ฉลาก และโลโก้ ไม่มีโลโก้ยี่ห้ออื่น`];
     const st = (sc, en, th) => ({
       en:`Vertical 9:16 photorealistic ${none ? 'product photo' : 'smartphone photo'}. ${en} ${whoA[0]} ${sc ? sameA[0] + ' ' : ''}${keepA[0]} ${none ? 'Crisp details.' : 'Natural hands with five fingers, realistic skin.'} ${lk[0]} No added text, no watermark.`,
       th:`ภาพถ่าย${none ? 'สินค้า' : 'จากมือถือ'}แนวตั้ง 9:16 สมจริง ${th} ${whoA[1]} ${sc ? sameA[1] + ' ' : ''}${keepA[1]} ${none ? 'รายละเอียดคมชัด' : 'มือเป็นธรรมชาติมีห้านิ้ว ผิวสมจริง'} ${lk[1]} ไม่เพิ่มตัวหนังสือ ไม่มีลายน้ำ` });
     const mv = (d, s) => ({
-      en:`Image-to-video, starting from the first frame. ${s.move[0]}. Camera: ${s.cam[0]}. Smooth, natural motion and realistic physics. One continuous shot in the same place. ${none ? 'No people appear.' : 'Only the hands are visible, never a face.'} Keep the product's shape, color, label and logo identical to the first frame. Audio: soft ambient sound and the natural sound of the product only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`,
-      th:`สร้างวิดีโอโดยเริ่มจากเฟรมแรก ${s.move[1]} มุมกล้อง: ${s.cam[1]} การเคลื่อนไหวลื่นไหลเป็นธรรมชาติ สมจริงตามหลักฟิสิกส์ ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม ${none ? 'ไม่มีคนปรากฏในภาพ' : 'เห็นแค่มือ ไม่เห็นหน้า'} รักษารูปทรง สี ฉลาก โลโก้ของสินค้าให้เหมือนเฟรมแรกตลอดคลิป เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ และเสียงจริงของสินค้า ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที` });
+      en:`Image-to-video, starting from the first frame. ${idV[0]} ${s.move[0]}. Camera: ${s.cam[0]}. Smooth, natural motion and realistic physics. One continuous shot in the same place. ${none ? 'No people appear.' : 'Only the hands are visible, never a face.'} Keep the product's shape, color, label and logo identical to the first frame. Audio: soft ambient sound and the natural sound of the product only, no dialogue, no voice-over, no music. No text, no subtitles. Vertical 9:16, ${d} seconds.`,
+      th:`สร้างวิดีโอโดยเริ่มจากเฟรมแรก ${idV[1]} ${s.move[1]} มุมกล้อง: ${s.cam[1]} การเคลื่อนไหวลื่นไหลเป็นธรรมชาติ สมจริงตามหลักฟิสิกส์ ถ่ายต่อเนื่องช็อตเดียวในสถานที่เดิม ${none ? 'ไม่มีคนปรากฏในภาพ' : 'เห็นแค่มือ ไม่เห็นหน้า'} รักษารูปทรง สี ฉลาก โลโก้ของสินค้าให้เหมือนเฟรมแรกตลอดคลิป เสียง: มีเฉพาะเสียงบรรยากาศเบาๆ และเสียงจริงของสินค้า ไม่มีบทพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีตัวหนังสือ ไม่มีซับไตเติล แนวตั้ง 9:16 ยาว ${d} วินาที` });
     const S = (sub, shotEn, shotTh, stillEn, stillTh, move, cam) => ({ sub, shot:P(shotEn, shotTh), still:[stillEn, stillTh], move, cam });
     const space = ['The top third is calm and empty for a price overlay.', 'เว้นหนึ่งในสามด้านบนให้โล่งไว้ใส่ราคา'];
     const demo = (pre, preTh) => [`${pre}${hd[0]}, in this setting: ${c.set}. The product is ${prod}, ${c.detail} clearly visible${cueEn}.`, `${preTh}${hd[2]} ฉาก: ${setTh} สินค้าคือ${prodTh} เห็น${detailTh}ชัดเจน${cueTh}`];
