@@ -1,0 +1,15 @@
+{
+  "firestore": {
+    "rules": "erp/tests/sop/firestore.rules"
+  },
+  "hosting": [
+    {
+      "site": "autoshopee-studio",
+      "public": "hosting/autoshopee",
+      "ignore": ["firebase.json", "**/.*"],
+      "headers": [
+        { "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
+      ]
+    }
+  ]
+}
