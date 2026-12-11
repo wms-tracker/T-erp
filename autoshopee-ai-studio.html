@@ -166,11 +166,12 @@
             <label for="aiKey" class="label mt-3">API Key ของ Gemini</label>
             <input id="aiKey" type="password" autocomplete="off" spellcheck="false" class="field" placeholder="วาง API Key ที่ขึ้นต้นด้วย AIza...">
             <div class="mt-2 grid gap-2 sm:grid-cols-2">
-              <div><label for="aiModel" class="label">โมเดลเขียนบท</label><input id="aiModel" type="text" class="field" value="gemini-2.5-flash"></div>
-              <div><label for="ttsModel" class="label">โมเดลเสียงพากย์</label><input id="ttsModel" type="text" class="field" value="gemini-2.5-flash-preview-tts"></div>
+              <div><label for="aiModel" class="label">โมเดลเขียนบท</label><input id="aiModel" type="text" class="field" value="gemini-3.8-flash"></div>
+              <div><label for="ttsModel" class="label">โมเดลเสียงพากย์</label><input id="ttsModel" type="text" class="field" value="gemini-3.8-flash-tts"></div>
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
               <button type="button" id="aiSave" class="btn-soft">บันทึกไว้ในเครื่องนี้</button>
+              <button type="button" id="aiDetect" class="btn-line">🔎 ตรวจหาโมเดลอัตโนมัติ</button>
               <button type="button" id="aiForget" class="btn-line">ลบ key ออกจากเครื่อง</button>
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="btn-line">ขอ API Key ฟรี ↗</a>
             </div>
@@ -1854,12 +1855,14 @@ $('form').addEventListener('submit', e => {
 const AIK = { key:'as_gemini_key', model:'as_gemini_model', tts:'as_tts_model' };
 let aiBeats = null, ttsBlob = null;
 (() => {
-  try { $('aiKey').value = localStorage.getItem(AIK.key) || ''; $('aiModel').value = localStorage.getItem(AIK.model) || $('aiModel').value; $('ttsModel').value = localStorage.getItem(AIK.tts) || $('ttsModel').value; } catch {}
+  try { $('aiKey').value = localStorage.getItem(AIK.key) || ''; const old = /gemini-2\.5|gemini-3\.1-flash-tts-preview/; const m = localStorage.getItem(AIK.model), t = localStorage.getItem(AIK.tts);
+    if (m && !old.test(m)) $('aiModel').value = m; if (t && !old.test(t)) $('ttsModel').value = t; } catch {}
 })();
 $('aiSave').addEventListener('click', () => {
   try { localStorage.setItem(AIK.key, $('aiKey').value.trim()); localStorage.setItem(AIK.model, $('aiModel').value.trim()); localStorage.setItem(AIK.tts, $('ttsModel').value.trim()); toast('บันทึกการตั้งค่าไว้ในเครื่องนี้แล้ว'); }
   catch { toast('บันทึกไม่ได้ในเบราว์เซอร์นี้ ใส่ key ใหม่ทุกครั้งแทนได้', true); }
 });
+$('aiDetect').addEventListener('click', () => detectModels().catch(e => toast(e.message, true)));
 $('aiForget').addEventListener('click', () => { try { localStorage.removeItem(AIK.key); } catch {} $('aiKey').value = ''; toast('ลบ key ออกจากเครื่องแล้ว'); });
 function msg(id, text, ok) {
   const n = $(id); n.textContent = text; n.classList.remove('hidden');
@@ -1867,13 +1870,42 @@ function msg(id, text, ok) {
   n.classList.toggle('bg-amber-100', ok === false); n.classList.toggle('text-amber-900', ok === false);
   n.classList.toggle('bg-stone-100', ok == null); n.classList.toggle('text-stone-700', ok == null);
 }
-async function gemini(model, body) {
+// หาโมเดลที่ key นี้ใช้ได้จาก Google โดยตรง (ชื่อโมเดลเปลี่ยนบ่อย): เลือก Flash รุ่นใหม่สุดสำหรับเขียนบท และรุ่น TTS ใหม่สุดสำหรับเสียง
+const verOf = n => (n.match(/gemini-(\d+(?:\.\d+)*)/) || [0, '0'])[1].split('.').map(Number);
+const newer = (a, b) => { const x = verOf(a), y = verOf(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+function pickModels(list) {
+  const gen = list.filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
+  const stable = n => !/preview|exp|latest/.test(n);
+  const best = arr => arr.sort((a, b) => newer(b, a) || stable(b) - stable(a) || a.length - b.length)[0] || '';
+  const text = best(gen.filter(n => /flash/.test(n) && !/tts|image|live|audio|embed|native|thinking|lite/.test(n)))
+    || best(gen.filter(n => /gemini/.test(n) && !/tts|image|live|audio|embed|native/.test(n)));
+  const tts = best(gen.filter(n => /tts/.test(n) && !/lite/.test(n))) || best(gen.filter(n => /tts/.test(n)));
+  return { text, tts };
+}
+async function detectModels(quiet) {
+  const key = $('aiKey').value.trim();
+  if (!key) throw Error('ยังไม่ได้ใส่ API Key ของ Gemini');
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers:{ 'x-goog-api-key':key } });
+  if (!res.ok) throw Error(res.status === 400 || res.status === 403 ? 'API Key ไม่ถูกต้องหรือยังไม่เปิดใช้ Gemini API' : `ดึงรายชื่อโมเดลไม่ได้ (${res.status})`);
+  const { text, tts } = pickModels((await res.json()).models || []);
+  if (text) $('aiModel').value = text;
+  if (tts) $('ttsModel').value = tts;
+  try { if (localStorage.getItem(AIK.key)) { localStorage.setItem(AIK.model, $('aiModel').value); localStorage.setItem(AIK.tts, $('ttsModel').value); } } catch {}
+  if (!quiet) toast(`ใช้โมเดล ${text || '-'} และ ${tts || 'ไม่มีโมเดลเสียงสำหรับ key นี้'}`);
+  return { text, tts };
+}
+async function gemini(model, body, role = 'text', retried = false) {
   const key = $('aiKey').value.trim();
   if (!key) { $('aiSettings').open = true; $('aiKey').focus(); throw Error('ยังไม่ได้ใส่ API Key ของ Gemini'); }
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key':key }, body:JSON.stringify(body) });
   if (!res.ok) {
     const t = await res.text(); let m = t; try { m = JSON.parse(t).error.message; } catch {}
+    if (res.status === 404 && !retried) {
+      const found = await detectModels(true).catch(() => ({}));
+      const next = role === 'tts' ? found.tts : found.text;
+      if (next && next !== model) return gemini(next, body, role, true);
+    }
     throw Error(res.status === 400 && /API key/i.test(m) ? 'API Key ไม่ถูกต้อง' : res.status === 429 ? 'ใช้โควตา Gemini เกินแล้ว รอสักครู่แล้วลองใหม่' : res.status === 404 ? `ไม่พบโมเดล ${model} ลองแก้ชื่อโมเดลในตั้งค่า` : `Gemini ตอบกลับ ${res.status}: ${String(m).slice(0, 160)}`);
   }
   return res.json();
@@ -1915,9 +1947,9 @@ $('aiWrite').addEventListener('click', async () => {
   if (!current) return;
   const btn = $('aiWrite'); btn.disabled = true; msg('aiNote', 'กำลังให้ AI เขียนบท...', null);
   try {
-    const data = await gemini($('aiModel').value.trim() || 'gemini-2.5-flash', {
+    const data = await gemini($('aiModel').value.trim() || 'gemini-3.8-flash', {
       contents:[{ role:'user', parts:[{ text:aiPrompt(current) }] }],
-      generationConfig:{ temperature:1, responseMimeType:'application/json', responseSchema:AI_SCHEMA } });
+      generationConfig:{ temperature:1, responseMimeType:'application/json', responseSchema:AI_SCHEMA } }, 'text');
     const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
     const o = JSON.parse(txt);
     const clean = s => String(s || '').replace(/[\p{Extended_Pictographic}️]/gu, '').replace(/\s+/g, ' ').trim();
@@ -1949,9 +1981,9 @@ $('ttsMake').addEventListener('click', async () => {
   if (!text) { msg('ttsNote', 'ยังไม่มีบทพูด', false); return; }
   const btn = $('ttsMake'); btn.disabled = true; msg('ttsNote', 'กำลังสร้างเสียง อาจใช้เวลา 10-30 วินาที...', null);
   try {
-    const data = await gemini($('ttsModel').value.trim() || 'gemini-2.5-flash-preview-tts', {
+    const data = await gemini($('ttsModel').value.trim() || 'gemini-3.8-flash-tts', {
       contents:[{ parts:[{ text:`อ่านบทต่อไปนี้เป็นภาษาไทย ด้วยน้ำเสียง${$('ttsTone').value} พูดชัดทุกพยางค์ เว้นจังหวะสั้นๆ ระหว่างประโยค:\n${text}` }] }],
-      generationConfig:{ responseModalities:['AUDIO'], speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName:$('ttsVoice').value } } } } });
+      generationConfig:{ responseModalities:['AUDIO'], speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName:$('ttsVoice').value } } } } }, 'tts');
     const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
     if (!part) throw Error('ไม่ได้รับไฟล์เสียงจาก Gemini');
     const rate = +((part.inlineData.mimeType || '').match(/rate=(\d+)/) || [0, 24000])[1];
