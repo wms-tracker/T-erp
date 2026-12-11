@@ -473,7 +473,28 @@ function parsePage(text) {
   }
   const priceLine = normal && sale ? `ราคาปกติ ${baht(normal)} บาท ลดเหลือ ${baht(sale)} บาท` : sale ? `ราคา ${baht(sale)} บาท${pct ? ` ลด ${pct}%` : ''}` : '';
   const proof = [soldTxt && `ขายแล้วกว่า ${soldTxt} ชิ้น`, rate && `รีวิว ${rate[1].replace(',', '.')} ดาว`].filter(Boolean).join(' ');
-  return { name:name ? shortName(name) : '', fullName:name, feats, normal, sale, pct, sold:soldTxt, rating:rate ? rate[1] : '',
+  // รีวิว: ข้อความหลังหัวข้อคะแนน/รีวิว ตัดชื่อผู้ใช้ วันที่ ตัวเลือกสินค้า ปุ่ม และคำตอบของร้านออก
+  // เก็บเฉพาะรีวิวเชิงบวก (คลิปขายของ) ไม่เกิน 5 ข้อ
+  const RHEAD = /^(?:คะแนน(?:ของ)?สินค้า|คะแนนและรีวิว|รีวิวสินค้า|รีวิวจากผู้ซื้อ|รีวิวจากลูกค้า|Product Ratings|Ratings\s*&\s*Reviews|Customer Reviews|รีวิว\s*\(?[\d.,]+|รีวิว$)/i;
+  const RSTOP = /^(?:สินค้าที่คล้ายกัน|สินค้าอื่นๆ|จากร้านเดียวกัน|คุณอาจจะชอบ|You may also like|สินค้าแนะนำ|ถาม-ตอบ|คำถามเกี่ยวกับสินค้า|ร้านค้าแนะนำ)/i;
+  const RUI = /^(?:ทั้งหมด|ทั้งหมด\s*\(|[1-5]\s*ดาว|มีความคิดเห็น|มีรูปภาพ|มีรูป|มีวิดีโอ|ถูกใจ|มีประโยชน์|ตอบกลับ|รายงาน|ดูเพิ่มเติม|ดูทั้งหมด|แสดงเพิ่ม|ก่อนหน้า|ถัดไป|เรียงตาม|ล่าสุด|เต็ม\s*5|จาก\s*5|out of 5|by\s|verified|ยืนยันการซื้อ|ซื้อแล้ว)/i;
+  const RSKIP = /\*{2,}|^\d{4}-\d{2}-\d{2}|^\d{1,2}\s*(?:ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)|ตัวเลือกสินค้า|ตัวเลือก\s*:|^\d+\s*(?:วัน|สัปดาห์|เดือน|ชั่วโมง|นาที)ที่แล้ว|^[\d.,\s()]+$|^[1-5][.,]\d|การตอบกลับ|ผู้ขาย|ร้านค้า|ขอบคุณที่|ขอบพระคุณ/;
+  const RNEG = /ไม่ดี|แย่|ผิดหวัง|ไม่ตรง|ไม่ชอบ|เสียหาย|ชำรุด|แตก|ช้ามาก|ส่งช้า|ห่วย|ไม่คุ้ม|ไม่แนะนำ|ปลอม|คืนเงิน|ไม่ได้รับ|ขาด|รั่ว|พัง|ไม่ทำงาน|เสีย(?!ง)/;
+  let rStart = -1;
+  lines.forEach((l, i) => { if (rStart < 0 && RHEAD.test(l) && l.length < 60 && i > Math.max(start, 0)) rStart = i; });
+  const reviews = [];
+  if (rStart >= 0) {
+    for (let i = rStart + 1; i < lines.length && reviews.length < 5; i++) {
+      let l = lines[i];
+      if (RSTOP.test(l)) break;
+      // บรรทัดแบบ "คุณภาพสินค้า: ดีมาก ใช้แล้วชอบ" เอาเฉพาะส่วนหลัง : ถ้ายาวพอ
+      const lab = l.match(/^[ก-๙A-Za-z ]{2,24}\s*[:：]\s*(.+)$/); if (lab) l = lab[1];
+      l = l.replace(/[\p{Extended_Pictographic}️★☆]/gu, ' ').replace(/\s+/g, ' ').trim();
+      if (l.length < 8 || l.length > 220 || RUI.test(l) || RSKIP.test(lines[i]) || RNEG.test(l) || !/[ก-๙]{4}/.test(l) || l === name || feats.includes(l)) continue;
+      if (!reviews.includes(l)) reviews.push(l);
+    }
+  }
+  return { name:name ? shortName(name) : '', fullName:name, feats, reviews, normal, sale, pct, sold:soldTxt, rating:rate ? rate[1] : '',
     details:[...feats, proof, priceLine].filter(Boolean).join('\n') };
 }
 
@@ -601,7 +622,7 @@ function makeContent({ name, details, style, len, plat, usage = '', viral = 'aut
   const revs = String(reviews || '').split(/\n+/).map(r => r.normalize('NFC')
       .replace(/[\p{Extended_Pictographic}️★☆⭐]/gu, ' ').replace(/^[\s\-–*•·\d.)]+/, '')
       .replace(/["“”]/g, '').replace(/\s+/g, ' ').trim()
-      .replace(/(?:\s*(?:ค่ะ|คะ|ครับ|คับ|นะคะ|นะครับ|จ้า|จ้ะ|จ้ะ|ค่า|งับ))+[!.\s]*$/, '').replace(/[!.]+$/, '').trim())
+      .replace(/(?:นะ)?(?:ค่ะ|คะ|ครับ|คับ|จ้า|จ้ะ|ค่า|งับ)(?=[\s!.]|$)/g, '').replace(/\s+/g, ' ').replace(/[!.]+$/, '').trim())
     .filter(r => r.length >= 6 && !/https?:|บาท|฿/.test(r))
     .map(r => { if (r.length <= 48) return r; const i = r.lastIndexOf(' ', 48); return (i >= 12 ? r.slice(0, i) : r.slice(0, 48)).trim(); });
   const revHook = revs.filter(r => r.length <= 30).slice(0, 1).map(r => `คนซื้อไปรีวิวว่า ${r}!`);
@@ -1707,10 +1728,11 @@ function importLink() {
 function importPage() {
   const raw = $('pageText').value; if (!raw.trim()) return false;
   const r = parsePage(raw);
-  if (!r.name && !r.feats.length && !r.sale) { importNote('ไม่เจอข้อมูลสินค้าในข้อความนี้ ลองเปิดหน้าสินค้าให้โหลดครบ เลื่อนลงไปถึงรายละเอียดสินค้า แล้วกด Ctrl+A, Ctrl+C ใหม่', false); return true; }
+  if (!r.name && !r.feats.length && !r.sale && !r.reviews.length) { importNote('ไม่เจอข้อมูลสินค้าในข้อความนี้ ลองเปิดหน้าสินค้าให้โหลดครบ เลื่อนลงไปถึงรายละเอียดสินค้า แล้วกด Ctrl+A, Ctrl+C ใหม่', false); return true; }
   if (r.name) { $('name').value = r.name; nameError(false); }
   if (r.details) $('details').value = r.details;
-  const got = [r.name && 'ชื่อ', r.sale && `ราคา ${baht(r.sale)} บาท${r.normal ? ` (ปกติ ${baht(r.normal)})` : ''}`, r.feats.length && `จุดเด่น ${r.feats.length} ข้อ`, r.sold && `ขายแล้ว ${r.sold}`, r.rating && `รีวิว ${r.rating} ดาว`].filter(Boolean);
+  if (r.reviews.length) $('reviews').value = r.reviews.join('\n');
+  const got = [r.name && 'ชื่อ', r.sale && `ราคา ${baht(r.sale)} บาท${r.normal ? ` (ปกติ ${baht(r.normal)})` : ''}`, r.feats.length && `จุดเด่น ${r.feats.length} ข้อ`, r.reviews.length && `รีวิวลูกค้า ${r.reviews.length} ข้อ`, r.sold && `ขายแล้ว ${r.sold}`, r.rating && `รีวิว ${r.rating} ดาว`].filter(Boolean);
   importNote(`ได้ ${got.join(' · ')} ตรวจและแก้ในช่องด้านล่างได้ก่อนกดสร้าง${r.feats.length ? '' : ' (ไม่เจอส่วนรายละเอียดสินค้า เลื่อนหน้าลงให้เห็นรายละเอียดก่อนคัดลอก หรือพิมพ์จุดเด่นเองได้)'}`, true);
   return true;
 }
