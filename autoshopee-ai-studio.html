@@ -1894,21 +1894,45 @@ async function detectModels(quiet) {
   if (!quiet) toast(`ใช้โมเดล ${text || '-'} และ ${tts || 'ไม่มีโมเดลเสียงสำหรับ key นี้'}`);
   return { text, tts };
 }
-async function gemini(model, body, role = 'text', retried = false) {
+// โมเดลสำรองเรียงจากดีสุด: ใช้ตอนโมเดลหลักไม่ว่าง (503) หรือไม่พบ (404)
+async function modelCandidates(role) {
+  const key = $('aiKey').value.trim();
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers:{ 'x-goog-api-key':key } });
+  if (!res.ok) return [];
+  const gen = ((await res.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
+  const stable = n => !/preview|exp|latest/.test(n);
+  const rank = arr => arr.sort((a, b) => newer(b, a) || stable(b) - stable(a) || a.length - b.length);
+  if (role === 'tts') return [...rank(gen.filter(n => /tts/.test(n) && !/lite/.test(n))), ...rank(gen.filter(n => /tts/.test(n) && /lite/.test(n)))];
+  return [...rank(gen.filter(n => /flash/.test(n) && !/tts|image|live|audio|embed|native|thinking|lite/.test(n))), ...rank(gen.filter(n => /flash/.test(n) && /lite/.test(n) && !/tts|image|live|audio|embed/.test(n)))];
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// เรียก Gemini: 503/500 = เซิร์ฟเวอร์ไม่ว่างชั่วคราว รอแล้วลองใหม่ 2 ครั้ง ถ้ายังไม่ได้ สลับไปโมเดลสำรอง
+async function gemini(model, body, role = 'text', st = { tried:new Set(), onWait:null }) {
   const key = $('aiKey').value.trim();
   if (!key) { $('aiSettings').open = true; $('aiKey').focus(); throw Error('ยังไม่ได้ใส่ API Key ของ Gemini'); }
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key':key }, body:JSON.stringify(body) });
-  if (!res.ok) {
-    const t = await res.text(); let m = t; try { m = JSON.parse(t).error.message; } catch {}
-    if (res.status === 404 && !retried) {
-      const found = await detectModels(true).catch(() => ({}));
-      const next = role === 'tts' ? found.tts : found.text;
-      if (next && next !== model) return gemini(next, body, role, true);
+  st.tried.add(model);
+  let res, m = '';
+  for (let attempt = 0; attempt < 3; attempt++) {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key':key }, body:JSON.stringify(body) });
+    if (res.ok) {
+      if (role === 'tts') $('ttsModel').value = model; else $('aiModel').value = model;
+      return res.json();
     }
-    throw Error(res.status === 400 && /API key/i.test(m) ? 'API Key ไม่ถูกต้อง' : res.status === 429 ? 'ใช้โควตา Gemini เกินแล้ว รอสักครู่แล้วลองใหม่' : res.status === 404 ? `ไม่พบโมเดล ${model} ลองแก้ชื่อโมเดลในตั้งค่า` : `Gemini ตอบกลับ ${res.status}: ${String(m).slice(0, 160)}`);
+    const t = await res.text(); m = t; try { m = JSON.parse(t).error.message; } catch {}
+    if (![500, 502, 503, 504].includes(res.status) || attempt === 2) break;
+    st.onWait && st.onWait(`Gemini ไม่ว่างชั่วคราว (${model}) รอแล้วลองใหม่ครั้งที่ ${attempt + 2}...`);
+    await wait(2000 * (attempt + 1));
   }
-  return res.json();
+  if ([404, 500, 502, 503, 504].includes(res.status)) {
+    const next = (await modelCandidates(role).catch(() => [])).find(n => !st.tried.has(n));
+    if (next) { st.onWait && st.onWait(`สลับไปใช้โมเดลสำรอง ${next}...`); return gemini(next, body, role, st); }
+  }
+  throw Error(res.status === 400 && /API key/i.test(m) ? 'API Key ไม่ถูกต้อง'
+    : res.status === 429 ? 'ใช้โควตา Gemini เกินแล้ว (Free tier จำกัดจำนวนครั้งต่อนาที/ต่อวัน) รอสักครู่แล้วลองใหม่'
+    : [500, 502, 503, 504].includes(res.status) ? 'Gemini ไม่ว่าง (มีคนใช้เยอะ) ลองใหม่อีกครั้งในอีกสักครู่'
+    : res.status === 404 ? `ไม่พบโมเดล ${model} กด "ตรวจหาโมเดลอัตโนมัติ" ในตั้งค่า`
+    : `Gemini ตอบกลับ ${res.status}: ${String(m).slice(0, 160)}`);
 }
 
 // ---- AI เขียนบท
@@ -1949,7 +1973,7 @@ $('aiWrite').addEventListener('click', async () => {
   try {
     const data = await gemini($('aiModel').value.trim() || 'gemini-3.8-flash', {
       contents:[{ role:'user', parts:[{ text:aiPrompt(current) }] }],
-      generationConfig:{ temperature:1, responseMimeType:'application/json', responseSchema:AI_SCHEMA } }, 'text');
+      generationConfig:{ temperature:1, responseMimeType:'application/json', responseSchema:AI_SCHEMA } }, 'text', { tried:new Set(), onWait:t => msg('aiNote', t, null) });
     const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
     const o = JSON.parse(txt);
     const clean = s => String(s || '').replace(/[\p{Extended_Pictographic}️]/gu, '').replace(/\s+/g, ' ').trim();
@@ -1983,7 +2007,7 @@ $('ttsMake').addEventListener('click', async () => {
   try {
     const data = await gemini($('ttsModel').value.trim() || 'gemini-3.8-flash-tts', {
       contents:[{ parts:[{ text:`อ่านบทต่อไปนี้เป็นภาษาไทย ด้วยน้ำเสียง${$('ttsTone').value} พูดชัดทุกพยางค์ เว้นจังหวะสั้นๆ ระหว่างประโยค:\n${text}` }] }],
-      generationConfig:{ responseModalities:['AUDIO'], speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName:$('ttsVoice').value } } } } }, 'tts');
+      generationConfig:{ responseModalities:['AUDIO'], speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName:$('ttsVoice').value } } } } }, 'tts', { tried:new Set(), onWait:t => msg('ttsNote', t, null) });
     const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
     if (!part) throw Error('ไม่ได้รับไฟล์เสียงจาก Gemini');
     const rate = +((part.inlineData.mimeType || '').match(/rate=(\d+)/) || [0, 24000])[1];
