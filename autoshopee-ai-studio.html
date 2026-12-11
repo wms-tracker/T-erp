@@ -524,6 +524,23 @@ const ASMR = {
 };
 
 /* ---------- 4) สร้างสคริปต์ ---------- */
+// ประเภทสินค้าภาษาไทยจากชื่อ เช่น "CeraVe Moisturising Cream ครีมบำรุงผิว 454g" -> "ครีมบำรุงผิว"
+function productType(name, c) {
+  const runs = (name.match(/[ก-๙]+(?:\s+[ก-๙]+)*/g) || []).map(r => r.replace(/(?:^|\s)(?:สูตร|ขนาด|รุ่น|ของแท้|พร้อมส่ง|ส่งฟรี)(?=\s|$).*$/, '').trim()).filter(r => r.length >= 3);
+  let t = runs.find(r => c.re && c.re.test(r)) || runs[0] || '';
+  const w = t.split(' '); t = w[0].length >= 4 ? w[0] : w.slice(0, 2).join(' ');
+  if (t.length > 26) t = t.slice(0, 26);
+  return t || (TH[c.en] || ['สินค้า'])[0];
+}
+// ลักษณะนามจากชื่อ/รายละเอียด เช่น กระปุกนี้ ขวดนี้ หลอดนี้
+function unitOf(text, c) {
+  const u = [[/กระปุก/, 'กระปุก'], [/ตลับ/, 'ตลับ'], [/หลอด/, 'หลอด'], [/ขวด/, 'ขวด'], [/แท่ง/, 'แท่ง'], [/ซอง/, 'ซอง']].find(([re]) => re.test(text));
+  return u ? u[1] + 'นี้' : c.it;
+}
+// จุดเด่นที่สั้นพอจะพูดต่อท้ายประเภทสินค้า (ไม่เอาราคา ยอดขาย หรือรีวิว)
+const shortFeat = f => f && f.length <= 28 && !/ขายแล้ว|รีวิว|ดาว|บาท|ราคา|%|ลด/.test(f);
+// แบบ + คำคุณศัพท์ (ไม่ผสมน้ำหอม อ่อนโยน) / ที่ + กริยา (เก็บความเย็นได้นาน)
+const linkFeat = f => (/^(?:แบบ|ที่)/.test(f) ? '' : /^(?:ไม่|อ่อนโยน|กัน|เนื้อ|สูตร|ขนาด|สี|ทรง|ผ้า|วัสดุ)/.test(f) ? 'แบบ' : 'ที่') + f;
 // เลือกจากคลังแบบวนครบทุกตัวก่อนซ้ำ: ก้าวด้วยเลขที่ไม่หารความยาวคลัง และใส่ salt ต่างกันต่อคลัง
 // คลังต่างๆ จึงไม่เปลี่ยนพร้อมกันเป็นชุดเดิม กดสร้างใหม่กี่ครั้งก็ได้ส่วนผสมใหม่
 function cyc(list, v, salt = 0) {
@@ -623,15 +640,35 @@ function makeContent({ name, details, style, len, plat, usage = '', viral = 'aut
   let room = len * CPS - spoken(hook) - spoken(cta) - 4 - 2 * GAP * CPS - 9;   // 9 = คำลงท้าย 3 ช่วง
   const parts = [];   // [ลำดับแสดง, ข้อความ]
   const add = (order, s, force) => { const u = spoken(s) + 1; if (!s || (!force && u > room)) return false; room -= u; parts.push([order, s]); return true; };
-  add(0, pick(intro[style], 1), true);
-  if (f1) add(10, leadW + f1, true); else add(10, `รายละเอียดครบๆ ดูได้${P.place}เลย`, true);
+  // เปิด Body แบบแนะนำของให้คนที่กำลังหาของแบบนี้ (ใช้จุดเด่น 1-2 ข้อแรก) ถ้าไม่มีจุดเด่นสั้นๆ ใช้ประโยคเปิดแบบเดิม
+  const type = productType(name, c), unit = unitOf(name + ' ' + details, c);
+  const fa = shortFeat(d.feats[0]) ? d.feats[0] : '', fb = fa && shortFeat(d.feats[1]) ? d.feats[1] : '';
+  let used = 1;
+  if (fa) {
+    let q = type + linkFeat(fa);
+    for (let k = Math.min(type.length, fa.length); k >= 4; k--) if (type.endsWith(fa.slice(0, k))) { q = type + fa.slice(k); break; }
+    const both = fb ? q + ' ' + fb : q;
+    const T = q2 => ({
+      hype:[`ใครกำลังมองหา${q2} แนะนำ${unit}เลย`, `${q2} ต้อง${unit}เลย`, `ถ้ากำลังหา${q2} ลอง${unit}ดู`, `สำหรับคนที่อยากได้${q2} ${unit}ตอบโจทย์มาก`],
+      pain:[`ใครกำลังมองหา${q2} แนะนำ${unit}เลย`, `ถ้ากำลังหา${q2} ลอง${unit}ดู`, `สำหรับคนที่อยากได้${q2} ${unit}ช่วยได้`, `ลองเปลี่ยนมาใช้${q2} อย่าง${unit}`],
+      promo:[`ใครกำลังมองหา${q2} แนะนำ${unit}เลย`, `${q2} ราคานี้ต้อง${unit}เลย`, `ถ้ากำลังหา${q2} ดู${unit}ก่อนเลย`, `ใครเล็ง${q2}อยู่ ${unit}คุ้มมาก`]
+    }[style]);
+    // คลิป 15 วิ เวลาน้อย ถ้ายาวไปใช้จุดเด่นข้อเดียว
+    const longer = pick(T(both), 1), shorter = pick(T(q), 1);
+    const useBoth = fb && !(len === 15 && units(cleanSpeech(longer)) > 60);
+    add(0, useBoth ? longer : shorter, true);
+    used = useBoth ? 2 : 1;
+  } else {
+    add(0, pick(intro[style], 1), true);
+    if (f1) add(10, leadW + f1, true); else add(10, `รายละเอียดครบๆ ดูได้${P.place}เลย`, true);
+  }
   const priceShort = d.sale ? `${d.normal ? 'เหลือ' : 'ราคา'} ${baht(d.sale)} บาท` : priceLine;   // ใช้เมื่อเวลาไม่พอ
   if (style === 'promo' && priceLine) add(50, priceLine) || add(50, priceShort, true);
   const link = ['แถมด้วย ', 'ไม่พอ! ', 'แล้วก็ ', 'อีกข้อคือ ', 'และ ', 'ที่ชอบอีกอย่างคือ ', 'บวกกับ '];
   let k = 0; const l0 = Math.max(0, v) % link.length;
   // ยอดขาย/รีวิวเป็นหลักฐาน ไม่ใช่จุดเด่น: ใช้คำเชื่อมของมันเอง และไม่พูดซ้ำถ้า hook พูดไปแล้ว
   const isProof = f => /ขายแล้ว|รีวิวs*[1-5][.,]ds*ดาว/.test(f), hookProof = proofHook.includes(hook);
-  d.feats.slice(1).forEach((f, i) => {
+  d.feats.slice(used).forEach((f, i) => {
     if (isProof(f)) { if (!hookProof) add(48, pick(['ที่สำคัญ ', 'การันตีด้วยยอด', 'คนซื้อเยอะมาก '], 7) + f.replace(/^ขายแล้ว/, m => m)); return; }
     if (k < (len === 15 ? 2 : 6) && add(11 + i, link[(l0 + k) % link.length] + f)) k++;
   });
