@@ -2021,6 +2021,22 @@ ${reviews ? `รีวิวจากลูกค้าจริง:\n${reviews}
 - เขียนใหม่ให้ไม่ซ้ำคลิปอื่น (รหัสสุ่ม ${Math.random().toString(36).slice(2, 8)} ห้ามใส่รหัสนี้ในคำตอบ)`;
 }
 const AI_SCHEMA = { type:'OBJECT', properties:{ hook:{ type:'STRING' }, body:{ type:'ARRAY', items:{ type:'STRING' } }, cta:{ type:'STRING' }, caption:{ type:'STRING' }, hashtags:{ type:'ARRAY', items:{ type:'STRING' } }, beats:{ type:'ARRAY', items:{ type:'STRING' } } }, required:['hook', 'body', 'cta', 'caption', 'hashtags', 'beats'] };
+function aiJSON(data) {
+  const c = data?.candidates?.[0] || {}, finish = c.finishReason || data?.promptFeedback?.blockReason || '';
+  let txt = (c.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+  txt = txt.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  let o = null;
+  try { o = JSON.parse(txt); } catch { const a = txt.indexOf('{'), b = txt.lastIndexOf('}'); if (a >= 0 && b > a) try { o = JSON.parse(txt.slice(a, b + 1)); } catch {} }
+  if (Array.isArray(o)) o = o[0];
+  return { o:o && typeof o === 'object' ? o : null, finish, txt };
+}
+function aiPick(o, keys) {
+  for (const k of keys) if (o && o[k] != null) return o[k];
+  for (const v of Object.values(o || {})) if (v && typeof v === 'object' && !Array.isArray(v)) for (const k of keys) if (v[k] != null) return v[k];
+  return null;
+}
+const aiFlat = x => Array.isArray(x) ? x.map(aiFlat).flat() : x && typeof x === 'object' ? [Object.values(x).filter(v => typeof v === 'string').join(' ')] : x == null ? [] : [String(x)];
+const aiWhy = f => f === 'MAX_TOKENS' ? 'AI ตอบยาวเกินจนถูกตัดกลางคัน' : /SAFETY|BLOCK|PROHIBITED|SPII/.test(f) ? 'AI ไม่ยอมตอบเพราะติดตัวกรองความปลอดภัย ลองปรับคำในชื่อหรือรายละเอียดสินค้า' : f === 'RECITATION' ? 'AI หยุดตอบเพราะข้อความคล้ายเนื้อหาที่มีลิขสิทธิ์' : 'AI ตอบกลับไม่ครบ';
 function fitCaption(text, tags, plat) {
   const t = tags.map(x => '#' + String(x).replace(/^#+/, '').replace(/[^\p{L}\p{M}\p{N}_]/gu, '')).filter(x => x.length > 1);
   if (plat !== 'shopee') return [text.trim(), t.join(' ')].filter(Boolean).join('\n');
@@ -2033,16 +2049,23 @@ $('aiWrite').addEventListener('click', async () => {
   if (!current) return;
   const btn = $('aiWrite'); btn.disabled = true; msg('aiNote', 'กำลังให้ AI เขียนบท...', null);
   try {
-    const data = await gemini($('aiModel').value.trim() || 'gemini-3.8-flash', {
-      contents:[{ role:'user', parts:[{ text:aiPrompt(current) }] }],
-      generationConfig:{ temperature:1, responseMimeType:'application/json', responseSchema:AI_SCHEMA } }, 'text', { tried:new Set(), onWait:t => msg('aiNote', t, null) });
-    const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-    const o = JSON.parse(txt);
-    const clean = s => String(s || '').replace(/[\p{Extended_Pictographic}️]/gu, '').replace(/\s+/g, ' ').trim();
-    const body = (Array.isArray(o.body) ? o.body : [o.body]).map(clean).filter(Boolean);
-    if (!clean(o.hook) || !body.length || !clean(o.cta)) throw Error('AI ตอบกลับไม่ครบ ลองกดใหม่อีกครั้ง');
+    const clean = s => aiFlat(s).join(' ').replace(/[\p{Extended_Pictographic}️]/gu, '').replace(/\s+/g, ' ').trim();
+    let o, body, hook, cta, finish = '';
+    // คำตอบไม่ครบลองใหม่เองอีก 1 ครั้งก่อนแจ้งผู้ใช้
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const data = await gemini($('aiModel').value.trim() || 'gemini-3.8-flash', {
+        contents:[{ role:'user', parts:[{ text:aiPrompt(current) }] }],
+        generationConfig:{ temperature:1, maxOutputTokens:8192, responseMimeType:'application/json', responseSchema:AI_SCHEMA } }, 'text', { tried:new Set(), onWait:t => msg('aiNote', t, null) });
+      const j = aiJSON(data); o = j.o || {}; finish = j.finish;
+      hook = clean(aiPick(o, ['hook', 'Hook', 'HOOK'])); cta = clean(aiPick(o, ['cta', 'CTA', 'Cta', 'call_to_action']));
+      body = aiFlat(aiPick(o, ['body', 'Body', 'BODY'])).map(clean).filter(Boolean);
+      if (hook && body.length && cta) break;
+      if (attempt === 0) msg('aiNote', 'AI ตอบกลับไม่ครบ กำลังลองใหม่อัตโนมัติ...', null);
+    }
+    if (!hook || !body.length || !cta) throw Error(aiWhy(finish) + ' ลองกดใหม่อีกครั้ง' + (finish && finish !== 'STOP' ? ` (${finish})` : ''));
+    o.beats = aiFlat(aiPick(o, ['beats', 'Beats'])); o.hashtags = aiFlat(aiPick(o, ['hashtags', 'Hashtags', 'tags'])); o.caption = aiFlat(aiPick(o, ['caption', 'Caption'])).join(' ');
     const sc = current.script.map(p => ({ ...p }));
-    sc[0].text = clean(o.hook); sc[1].text = body.join(' '); sc[1].parts = body; sc[2].text = clean(o.cta);
+    sc[0].text = hook; sc[1].text = body.join(' '); sc[1].parts = body; sc[2].text = cta;
     aiBeats = (o.beats || []).map(b => String(b).trim()).filter(Boolean).slice(0, 5);
     const r = { ...current, script:sc, caption:fitCaption(String(o.caption || ''), o.hashtags || [], current.plat), sceneArgs:[...current.sceneArgs.slice(0, 4), sc] };
     render(r);
@@ -2503,10 +2526,10 @@ $('sbMake').addEventListener('click', async () => {
   try {
     const data = await gemini($('aiModel').value.trim() || 'gemini-3.8-flash', {
       contents:[{ role:'user', parts:[{ text:sbPrompt(d, true) }] }],
-      generationConfig:{ temperature:0.9, responseMimeType:'application/json', responseSchema:SB_SCHEMA } }, 'text', { tried:new Set(), onWait:t => msg('sbNote', t, null) });
-    const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-    let o; try { o = JSON.parse(txt); } catch { throw Error('อ่านคำตอบของ AI ไม่ได้ ลองกดใหม่อีกครั้ง'); }
-    sbRender(o, d);
+      generationConfig:{ temperature:0.9, maxOutputTokens:8192, responseMimeType:'application/json', responseSchema:SB_SCHEMA } }, 'text', { tried:new Set(), onWait:t => msg('sbNote', t, null) });
+    const j = aiJSON(data);
+    if (!j.o) throw Error(aiWhy(j.finish) + ' ลองกดใหม่อีกครั้ง' + (j.finish && j.finish !== 'STOP' ? ` (${j.finish})` : ''));
+    sbRender({ insight:aiPick(j.o, ['insight', 'Insight']) || {}, scenes:aiPick(j.o, ['scenes', 'Scenes', 'storyboard']) || [] }, d);
     msg('sbNote', 'ได้ Storyboard แล้ว คัดลอก Prompt ทีละฉากไปวางใน Kling / Runway / Veo พร้อมแนบรูปสินค้าจริง', true);
   } catch (e) { msg('sbNote', 'สร้าง Storyboard ไม่สำเร็จ: ' + e.message, false); }
   finally { btn.disabled = false; }
