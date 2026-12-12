@@ -2524,7 +2524,7 @@ $('vmShare').addEventListener('click', async () => {
 // ---- Storyboard 4 ฉากจากรีวิว 3 แพลตฟอร์ม
 const SB_SCHEMA = { type:'OBJECT', properties:{
   insight:{ type:'OBJECT', properties:{ selling:{ type:'ARRAY', items:{ type:'STRING' } }, pains:{ type:'ARRAY', items:{ type:'STRING' } }, mood:{ type:'STRING' }, angle:{ type:'STRING' } }, required:['selling', 'pains', 'mood', 'angle'] },
-  scenes:{ type:'ARRAY', items:{ type:'OBJECT', properties:{ name:{ type:'STRING' }, time:{ type:'STRING' }, visual:{ type:'STRING' }, voice:{ type:'STRING' }, subtitle:{ type:'STRING' }, prompt:{ type:'STRING' } }, required:['name', 'time', 'visual', 'voice', 'subtitle', 'prompt'] } }
+  scenes:{ type:'ARRAY', items:{ type:'OBJECT', properties:{ name:{ type:'STRING' }, time:{ type:'STRING' }, visual:{ type:'STRING' }, voice:{ type:'STRING' }, subtitle:{ type:'STRING' }, prompt:{ type:'STRING' }, prompt_th:{ type:'STRING' } }, required:['name', 'time', 'visual', 'voice', 'subtitle', 'prompt'] } }
 }, required:['insight', 'scenes'] };
 const sbTimes = len => len <= 15 ? ['0-3 วิ', '3-7 วิ', '7-11 วิ', '11-15 วิ'] : ['0-3 วิ', '3-10 วิ', '10-20 วิ', '20-30 วิ'];
 const sbLines = id => $(id).value.split(/\n+/).map(x => x.replace(/["“”]/g, "'").replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 12).join(' / ');
@@ -2560,7 +2560,7 @@ function sbPrompt(d, json) {
    - Scene 2: Product Showcase (${t[1]}) โชว์ตัวสินค้า วัสดุ และการใช้งานจริงตามบริบทของหมวดหมู่สินค้า
    - Scene 3: Social Proof / Transformation (${t[2]}) จำลองความพึงพอใจหรือการเปลี่ยนแปลงหลังใช้ อ้างอิงจากรีวิว
    - Scene 4: Call to Action / Aesthetic Closing (${t[3]}) ภาพปิดท้ายที่สวยงาม สร้างความน่าเชื่อถือและกระตุ้นการตัดสินใจ
-3. เขียน AI Video Prompt ภาษาอังกฤษทีละฉาก ทุกฉากต้องมีครบ: [Subject & Action] [Product Details] [Environment & Lighting] [Camera Movement & Lens] [Style & Quality]
+3. เขียน AI Video Prompt ทีละฉาก ทั้งภาษาอังกฤษและภาษาไทย (เนื้อหาเดียวกัน) ทุกฉากต้องมีครบ: ภาษาอังกฤษ [Subject & Action] [Product Details] [Environment & Lighting] [Camera Movement & Lens] [Style & Quality] ภาษาไทย [ตัวแบบและการกระทำ] [รายละเอียดสินค้า] [ฉากและแสง] [มุมกล้องและเลนส์] [สไตล์และคุณภาพ]
 
 # กติกาเพิ่มเติม
 - ใช้เฉพาะข้อมูลที่ให้มา ห้ามแต่งสรรพคุณ ตัวเลข ราคา หรือคำอ้างทางการแพทย์ที่ไม่มีในข้อมูล
@@ -2569,12 +2569,12 @@ function sbPrompt(d, json) {
 - Prompt แต่ละฉากเป็นแนวตั้ง 9:16 ภาพสมจริง ฉากเดียวต่อเนื่อง ไม่มีตัวหนังสือในภาพ
 ${json ? `
 # Output
-ตอบเป็น JSON ตาม schema: insight.selling = จุดขายหลัก 3-5 ข้อ, insight.pains = ปัญหาที่แก้ได้ 2-4 ข้อ, insight.mood = โทนและอารมณ์, insight.angle = มุมที่ควรชูในวิดีโอ 1 ประโยค, scenes = 4 ฉากตามลำดับ (name = ชื่อฉาก, time = ช่วงเวลา, visual = ภาพที่เห็นภาษาไทย, voice = บทพากย์ภาษาไทย, subtitle = ข้อความบนจอสั้นๆ ไม่ซ้ำกับบทพากย์, prompt = AI Video Prompt ภาษาอังกฤษพร้อมใช้ มีหัวข้อทั้ง 5 ในวงเล็บเหลี่ยม)` : `
+ตอบเป็น JSON ตาม schema: insight.selling = จุดขายหลัก 3-5 ข้อ, insight.pains = ปัญหาที่แก้ได้ 2-4 ข้อ, insight.mood = โทนและอารมณ์, insight.angle = มุมที่ควรชูในวิดีโอ 1 ประโยค, scenes = 4 ฉากตามลำดับ (name = ชื่อฉาก, time = ช่วงเวลา, visual = ภาพที่เห็นภาษาไทย, voice = บทพากย์ภาษาไทย, subtitle = ข้อความบนจอสั้นๆ ไม่ซ้ำกับบทพากย์, prompt = AI Video Prompt ภาษาอังกฤษพร้อมใช้ มีหัวข้อทั้ง 5 ในวงเล็บเหลี่ยม, prompt_th = Prompt เดียวกันเป็นภาษาไทยที่เป็นธรรมชาติ ใช้หัวข้อ [ตัวแบบและการกระทำ] [รายละเอียดสินค้า] [ฉากและแสง] [มุมกล้องและเลนส์] [สไตล์และคุณภาพ] ส่วน "the product exactly as in the reference image" ให้เขียนว่า "สินค้าเหมือนในรูปอ้างอิงทุกประการ")` : `
 # Output Format
 ให้แสดงผลลัพธ์แบ่งเป็น 3 ส่วนชัดเจน:
 1. สรุป Insight จากรีวิว 3 แพลตฟอร์ม (จุดขายหลักที่ควรชูในวิดีโอ)
 2. ตาราง Storyboard ภาษาไทย (เวลา, ภาพที่เห็น, ข้อความพากย์เสียง/ซับไตเติลที่ดึงมาจากภาษารีวิวจริง)
-3. ชุดคำสั่ง AI Video Prompt (ภาษาอังกฤษ) แยกตาม Scene 1-4 พร้อมใช้งานทันที อยู่ในกล่องโค้ดแยกกัน ไม่มีคำอธิบายแทรกในกล่องโค้ด`}`;
+3. ชุดคำสั่ง AI Video Prompt แยกตาม Scene 1-4 พร้อมใช้งานทันที ทั้งภาษาอังกฤษ และภาษาไทย (หัวข้อ [ตัวแบบและการกระทำ] [รายละเอียดสินค้า] [ฉากและแสง] [มุมกล้องและเลนส์] [สไตล์และคุณภาพ]) อยู่ในกล่องโค้ดแยกกัน ไม่มีคำอธิบายแทรกในกล่องโค้ด`}`;
 }
 function sbRender(o, d) {
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
@@ -2598,17 +2598,33 @@ function sbRender(o, d) {
   });
   wrap.append(table); board.append(wrap);
   const pr = el('section');
-  const prHead = el('div', 'mb-2 flex flex-wrap items-center justify-between gap-2'); prHead.append(el('h3', 'font-bold text-stone-900', '3. AI Video Prompt (English)'));
+  const hasTh = scenes.some(s => clean(s.prompt_th));
+  let lang = hasTh ? 'th' : 'en';
+  const ptext = s => lang === 'th' && clean(s.prompt_th) ? clean(s.prompt_th) : clean(s.prompt);
+  const prHead = el('div', 'mb-2 flex flex-wrap items-center justify-between gap-2'), prTitle = el('h3', 'font-bold text-stone-900');
   const all = el('button', 'btn-soft', '📋 คัดลอกทั้ง 4 ฉาก'); all.type = 'button';
-  all.addEventListener('click', () => copy(scenes.map((s, i) => `Scene ${i + 1}: ${clean(s.name)} (${clean(s.time) || d.times[i]})\n${clean(s.prompt)}`).join('\n\n'), 'คัดลอก Prompt ทั้ง 4 ฉากแล้ว'));
-  prHead.append(all); pr.append(prHead);
-  scenes.forEach((s, i) => {
-    const box = el('div', 'mb-3 rounded-xl border border-stone-200 p-3');
-    const top = el('div', 'mb-1 flex items-center justify-between gap-2'); top.append(el('p', 'text-sm font-bold text-stone-900', `Scene ${i + 1}: ${clean(s.name)} · ${clean(s.time) || d.times[i]}`));
-    const b = el('button', 'btn-line', 'คัดลอก'); b.type = 'button'; b.addEventListener('click', () => copy(clean(s.prompt), `คัดลอก Prompt ฉากที่ ${i + 1} แล้ว`)); top.append(b);
-    box.append(top, el('pre', 'whitespace-pre-wrap break-words rounded-lg bg-stone-900 p-3 text-xs leading-relaxed text-stone-100', clean(s.prompt)));
-    pr.append(box);
-  });
+  all.addEventListener('click', () => copy(scenes.map((s, i) => `${lang === 'th' ? 'ฉาก' : 'Scene'} ${i + 1}: ${clean(s.name)} (${clean(s.time) || d.times[i]})\n${ptext(s)}`).join('\n\n'), 'คัดลอก Prompt ทั้ง 4 ฉากแล้ว'));
+  prHead.append(prTitle, all); pr.append(prHead);
+  const how = el('p', 'mb-2 rounded-lg bg-violet-50 px-3 py-2 text-xs leading-relaxed text-stone-700', 'Prompt คือคำสั่งให้ AI สร้างคลิปทีละฉาก: คัดลอก Prompt ของฉาก → เปิด Google Flow (Veo) หรือ Kling AI → แนบรูปสินค้าจริง → วาง Prompt แล้วกดสร้าง ทำครบ 4 ฉาก แล้วนำคลิปมาต่อกันในการ์ด "ตัดต่อคลิปในแอป"');
+  const tabs = el('div', 'mb-3 flex flex-wrap items-center gap-2');
+  const tBtn = (k, label) => { const b = el('button', 'btn', label); b.type = 'button'; b.dataset.lang = k; b.addEventListener('click', () => { lang = k; draw(); }); return b; };
+  const tTh = tBtn('th', 'ภาษาไทย'), tEn = tBtn('en', 'English');
+  const tip = el('span', 'text-xs text-stone-600');
+  tabs.append(tTh, tEn, tip); pr.append(how, tabs);
+  const list2 = el('div'); pr.append(list2);
+  function draw() {
+    prTitle.textContent = lang === 'th' ? '3. AI Video Prompt (ภาษาไทย)' : '3. AI Video Prompt (English)';
+    [tTh, tEn].forEach(b => { const on = b.dataset.lang === lang; b.className = 'btn ' + (on ? 'bg-orange-700 text-white' : 'border border-orange-300 bg-white text-orange-800 hover:bg-orange-50'); b.setAttribute('aria-pressed', on); });
+    tip.textContent = lang === 'th' ? (hasTh ? 'ถ้าผลลัพธ์ไม่ตรงคำสั่ง ลองสลับเป็น English' : 'AI ไม่ได้ส่งภาษาไทยมา กดสร้างใหม่อีกครั้ง') : 'Google แนะนำภาษาอังกฤษ ได้ผลตรงคำสั่งที่สุด';
+    list2.replaceChildren(...scenes.map((s, i) => {
+      const box = el('div', 'mb-3 rounded-xl border border-stone-200 p-3');
+      const top = el('div', 'mb-1 flex items-center justify-between gap-2'); top.append(el('p', 'text-sm font-bold text-stone-900', `${lang === 'th' ? 'ฉาก' : 'Scene'} ${i + 1}: ${clean(s.name)} · ${clean(s.time) || d.times[i]}`));
+      const b = el('button', 'btn-line', 'คัดลอก'); b.type = 'button'; b.addEventListener('click', () => copy(ptext(s), `คัดลอก Prompt ฉากที่ ${i + 1} แล้ว`)); top.append(b);
+      box.append(top, el('pre', 'whitespace-pre-wrap break-words rounded-lg bg-stone-900 p-3 text-xs leading-relaxed text-stone-100', ptext(s)));
+      return box;
+    }));
+  }
+  draw();
   $('sbOut').replaceChildren(insight, board, pr); $('sbOut').classList.remove('hidden');
 }
 // เติมหมวดและรีวิว Shopee ให้อัตโนมัติ จนกว่าผู้ใช้จะแก้เอง
