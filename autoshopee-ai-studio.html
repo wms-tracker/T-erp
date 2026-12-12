@@ -528,6 +528,18 @@ function splitLong(s) {
   return out;
 }
 
+// เรื่องการส่ง ร้าน คะแนนดาว ยอดขาย ไม่ใช่จุดขายของตัวสินค้า: ไม่ใส่ในบท
+const SERVICE_RE = /พร้อมส่ง|ส่งไว|ส่งเร็ว|ส่งทันที|ส่งของ|ส่งฟรี|จัดส่ง|ขนส่ง|ของถึง|ได้รับของ|ได้ของ(?:ไว|เร็ว|แล้ว)|แพ็ค|แพค|แพ็ก|ห่อ(?:มา)?(?:ดี|อย่างดี)|กล่องบุบ|เก็บเงินปลายทาง|ปลายทาง|ร้านค้า|แม่ค้า|พ่อค้า|ทางร้าน|ร้านนี้|ตอบไว|ตอบแชท|บริการดี|บริการประทับใจ|ของแท้|แท้\s*100|ขายแล้ว|ขายดี|ยอดขาย|\d(?:[.,]\d)?\s*ดาว|(?:หนึ่ง|สอง|สาม|สี่|ห้า)(?:\s*จุด\s*[ก-๙]+)?\s*ดาว|เต็มห้า|ให้ห้า|คะแนน|รีวิวดี|ร้านแนะนำ|\bMall\b|Preferred|สั่งซื้อซ้ำ|ซื้อซ้ำ|สั่งอีก|ราคา|บาท|ถูกมาก|คุ้มราคา/i;
+const benefitOnly = list => list.filter(f => !SERVICE_RE.test(f));
+function cleanRev(r) {
+  // ตัดท่อนที่พูดเรื่องการส่งหรือดาวออก เหลือแต่ที่พูดถึงตัวสินค้า
+  const t = String(r).replace(/(\d(?:[.,]\d)?)\s*(ดาว|คะแนน)/g, '$1$2').replace(/(ให้|ได้)\s+(?=\S*(?:ดาว|คะแนน))/g, '$1');
+  const keep = t.split(/\s+|,|，/).filter(w => w && !SERVICE_RE.test(w));
+  while (keep.length && /^(?:ได้|เลย|มา|ก็|และ|แล้วก็|ส่วน|คือ|ให้|ด้วย|นะ|ค่ะ|คะ|ครับ|จ้า|ค่า)$/.test(keep[0])) keep.shift();
+  while (keep.length && /^(?:ได้|เลย|มา|ด้วย|นะ|ค่ะ|คะ|ครับ|จ้า|ค่า|ค่ะ!)$/.test(keep[keep.length - 1])) keep.pop();
+  const out = keep.join(' ').trim();
+  return out.replace(/[^ก-๙A-Za-z]/g, '').length >= 6 ? out : '';
+}
 function parseDetails(text) {
   const feats = [], promos = [];
   const segs = text.normalize('NFC')
@@ -794,6 +806,7 @@ function noPrice(t) {
 function makeContent({ name, details, style, len, plat, usage = '', viral = 'auto', reviews = '', sayPrice = false, cat = 'auto' }) {
   const P = PLATS[plat];
   const c = detectCat(name, cat), d = parseDetails(details), v = round, it = c.it;
+  { const b = benefitOnly(d.feats); if (b.length) d.feats = b; else d.feats = d.feats.filter(f => !/ขายแล้ว|ดาว|คะแนน|ส่ง/.test(f)); }
   const vfit = VIRAL_FIT[c.en] || VIRAL_FIT['product shown in the reference image'];
   const vs = viral === 'auto' ? vfit[0] : viral;
   const pick = (a, shift = 0) => cyc(a, Math.max(0, v), shift);
@@ -805,12 +818,14 @@ function makeContent({ name, details, style, len, plat, usage = '', viral = 'aut
     if (/โค้ด|โค๊ด/.test(t)) o.push('มีโค้ดส่วนลด'); return o; })();
 
   const soldM = details.match(/ขายแล้ว(?:กว่า)?\s*([\d.,]+\s*(?:พัน|หมื่น|แสน|ล้าน)?)\s*ชิ้น/), rateM = details.match(/(?:รีวิว|คะแนน)\s*([1-5][.,]\d)\s*ดาว/);
-  const proofHook = [soldM && `ขายไปแล้วกว่า ${soldM[1].trim()} ชิ้น! มาดูว่าทำไม!`, rateM && `รีวิว ${rateM[1].replace(',', '.')} ดาว! ของจริงเป็นยังไง ดูเลย!`].filter(Boolean);
+  const proofHook = [];   // เน้นจุดขาย ไม่เปิดด้วยยอดขายหรือดาว
+  void [soldM && `ขายไปแล้วกว่า ${soldM[1].trim()} ชิ้น! มาดูว่าทำไม!`, rateM && `รีวิว ${rateM[1].replace(',', '.')} ดาว! ของจริงเป็นยังไง ดูเลย!`].filter(Boolean);
   // รีวิวจากลูกค้าที่ผู้ใช้วางเอง: เล่าด้วยปากผู้พากย์ (ตัดคำลงท้ายของคนรีวิวออก) สั้นพอพูดทัน
   const revs = String(reviews || '').split(/\n+/).map(r => r.normalize('NFC')
       .replace(/[\p{Extended_Pictographic}️★☆⭐]/gu, ' ').replace(/^[\s\-–*•·\d.)]+/, '')
       .replace(/["“”]/g, '').replace(/\s+/g, ' ').trim()
       .replace(/(?:นะ)?(?:ค่ะ|คะ|ครับ|คับ|จ้า|จ้ะ|ค่า|งับ)(?=[\s!.]|$)/g, '').replace(/\s+/g, ' ').replace(/[!.]+$/, '').trim())
+    .map(cleanRev)
     .filter(r => r.length >= 6 && !/https?:|บาท|฿/.test(r))
     .map(r => { if (r.length <= 48) return r; const i = r.lastIndexOf(' ', 48); return (i >= 12 ? r.slice(0, i) : r.slice(0, 48)).trim(); });
   const revHook = revs.filter(r => r.length <= 30).slice(0, 1).map(r => `คนซื้อไปรีวิวว่า ${r}!`);
@@ -2131,6 +2146,7 @@ ${reviews ? `รีวิวจากลูกค้าจริง:\n${reviews}
 - body: แบ่งเป็นวลีสั้นๆ 3-6 วลี รวมกันไม่เกิน ${chars(bEnd - 3)} ตัวอักษร เล่าจุดเด่นที่สำคัญที่สุดก่อน${reviews ? ' และยกรีวิวมาเล่าด้วยปากผู้พากย์ เช่น มีคนรีวิวว่า...' : ''}
 - cta: พูดจบใน ${r.len - bEnd} วินาที (ไม่เกิน ${chars(r.len - bEnd)} ตัวอักษร) ชวนให้${P.act}
 - ${say ? 'พูดราคาได้ถ้ามีในข้อมูล' : 'ห้ามพูดราคา ตัวเลขเงิน ส่วนลด หรือส่งฟรีในบท เพราะราคาเปลี่ยนบ่อย'}
+- เน้นจุดขายว่าสินค้าดียังไง: ประโยชน์ ผลลัพธ์ วัสดุ ความรู้สึกตอนใช้ แก้ปัญหาอะไรได้ ห้ามพูดเรื่องพร้อมส่ง การจัดส่ง ร้านค้า คะแนนดาว หรือยอดขาย ถ้ายกรีวิว ให้ยกเฉพาะท่อนที่พูดถึงตัวสินค้า
 - ห้ามขึ้นต้นด้วย บอกเลยว่า / รู้ไหมว่า / ต้องบอกว่า / เอาจริงๆ และห้ามใช้ emoji ในบทพูด
 - ห้ามอ้างสรรพคุณที่ไม่มีในข้อมูล ห้ามอ้างผลทางการแพทย์ ห้ามรับประกันผลลัพธ์
 - beats: ข้อความสั้นบนจอ 5 อัน (อันละไม่เกิน 18 ตัวอักษร ใส่ emoji ได้) เรียง hook, จุดเด่น, จุดเด่น, ความน่าเชื่อถือ, ชวนกดตะกร้า ห้ามซ้ำกับคำในบทพูด${say ? '' : ' ห้ามมีราคา'}
@@ -2369,7 +2385,7 @@ function planShots(media, an, total, hook) {
 const TRANS = ['punch', 'fade', 'slide', 'punch', 'flash', 'zoom'];
 const ftime = x => `${Math.floor(x / 60)}:${(x % 60).toFixed(1).padStart(4, '0')}`;
 function vmReviews() {
-  return $('reviews').value.split(/\n+/).map(r => r.normalize('NFC').replace(/\s+/g, ' ').trim()).filter(r => units(r) >= 6)
+  return $('reviews').value.split(/\n+/).map(r => cleanRev(r.normalize('NFC').replace(/\s+/g, ' ').trim())).filter(r => units(r) >= 6)
     .map(r => r.length > 70 ? r.slice(0, 68) + '…' : r).slice(0, 3);
 }
 function drawReview(ctx, text, W, y) {
@@ -2579,6 +2595,7 @@ function sbPrompt(d, json) {
 3. เขียน AI Video Prompt ทีละฉาก ทั้งภาษาอังกฤษและภาษาไทย (เนื้อหาเดียวกัน) ทุกฉากต้องมีครบ: ภาษาอังกฤษ [Subject & Action] [Product Details] [Environment & Lighting] [Camera Movement & Lens] [Style & Quality] ภาษาไทย [ตัวแบบและการกระทำ] [รายละเอียดสินค้า] [ฉากและแสง] [มุมกล้องและเลนส์] [สไตล์และคุณภาพ]
 
 # กติกาเพิ่มเติม
+- เน้นจุดขายว่าสินค้าดียังไง (ประโยชน์ ผลลัพธ์ วัสดุ การใช้งาน) ห้ามพูดเรื่องพร้อมส่ง การจัดส่ง ร้านค้า คะแนนดาว หรือยอดขาย ใช้เฉพาะท่อนรีวิวที่พูดถึงตัวสินค้า
 - ใช้เฉพาะข้อมูลที่ให้มา ห้ามแต่งสรรพคุณ ตัวเลข ราคา หรือคำอ้างทางการแพทย์ที่ไม่มีในข้อมูล
 - บทพากย์และซับไตเติลภาษาไทย เรียบเรียงใหม่จากใจความและสำนวนของรีวิวจริง ประโยคสั้น พูดเป็นธรรมชาติ ไม่ใส่ชื่อผู้รีวิว
 - สินค้าในทุกฉากต้องเป็นชิ้นเดียวกันและเหมือนรูปสินค้าจริงที่แนบ (รูปทรง สี ฉลาก โลโก้) ใน Prompt ให้เขียนว่า "the product exactly as in the reference image"${d.shape ? `\n- ลักษณะสินค้าและการใช้งานที่ถูกต้อง: ${d.shape} ทุกฉากต้องใช้สินค้าตามนี้เท่านั้น` : ''}
