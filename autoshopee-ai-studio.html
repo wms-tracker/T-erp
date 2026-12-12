@@ -59,7 +59,7 @@
 
     <label class="mt-4 flex items-start gap-3 rounded-xl border border-orange-200 bg-white px-3 py-3">
       <input id="sayPrice" type="checkbox" class="mt-1 h-5 w-5 shrink-0 accent-orange-700">
-      <span><b class="text-stone-900">💰 พูดราคาในคลิป</b><small class="block text-stone-600">แนะนำให้ปิด เพราะราคาเปลี่ยนบ่อย แต่คลิปอยู่นาน ราคาจะใส่ในแคปชันเสมอ</small></span>
+      <span><b class="text-stone-900">💰 พูดราคาในคลิป</b><small class="block text-stone-600">แนะนำให้ปิด เพราะราคาเปลี่ยนบ่อย แต่คลิปอยู่นาน แคปชันไม่ใส่ราคา ลูกค้าดูราคาล่าสุดในตะกร้า</small></span>
     </label>
 
     <div id="optSpace" aria-hidden="true"></div>
@@ -774,6 +774,13 @@ const PLATS = {
     rule:'วางลิงก์ Lazada ในโพสต์ และใช้ราคาจากหน้าสินค้า Lazada' }
 };
 
+// ราคา ตัวเลขเงิน ส่วนลด: ไม่ใส่ในแคปชัน
+const PRICE_RE = /\d[\d,.]*\s*(?:บาท|฿|บ\.)|฿\s*\d|ลด\s*\d+\s*%|\d+\s*%\s*(?:off|ลด)|ราคา\s*(?:ปกติ|พิเศษ|เพียง|แค่|เหลือ)?\s*\d/i;
+function noPrice(t) {
+  const lines = String(t).split('\n'), keep = lines.filter(l => !PRICE_RE.test(l));
+  if (keep.join('').trim()) return keep.join('\n');
+  return String(t).split(/(?<=[!?。.])\s+|\s{2,}/).filter(x => !PRICE_RE.test(x)).join(' ').trim();
+}
 function makeContent({ name, details, style, len, plat, usage = '', viral = 'auto', reviews = '', sayPrice = false, cat = 'auto' }) {
   const P = PLATS[plat];
   const c = detectCat(name, cat), d = parseDetails(details), v = round, it = c.it;
@@ -902,7 +909,7 @@ function makeContent({ name, details, style, len, plat, usage = '', viral = 'aut
     { key:'CTA', tag:`CTA ปิดการขาย ${bEnd}-${len} วิ`, from:bEnd, to:len, hint:'พาไปซื้อ', text:cta }
   ];
 
-  const capHead = pick({ hype:[`🔥 ของมันต้องมี! ${name}`, `✨ ป้ายยา ${name}`, `😍 เจอของดีมาบอกต่อ ${name}`], pain:[`💡 ${c.pain}? ให้ ${name} ช่วย`, `🙌 ตัวช่วยเรื่อง${c.pain.split(' ')[0]} ${name}`, `💡 เลิกปวดหัวกับปัญหาเดิมๆ ด้วย ${name}`], promo:[`🧡 โปรคุ้มๆ ${name}${d.pct ? ` ลด ${d.pct}%` : ''}`, `💰 ราคาดีตอนนี้ ${name}`, `🛒 ช้อปคุ้ม ${name}${d.pct ? ` ลด ${d.pct}%` : ''}`] }[style], 6);
+  const capHead = pick({ hype:[`🔥 ของมันต้องมี! ${name}`, `✨ ป้ายยา ${name}`, `😍 เจอของดีมาบอกต่อ ${name}`], pain:[`💡 ${c.pain}? ให้ ${name} ช่วย`, `🙌 ตัวช่วยเรื่อง${c.pain.split(' ')[0]} ${name}`, `💡 เลิกปวดหัวกับปัญหาเดิมๆ ด้วย ${name}`], promo:[`🧡 โปรคุ้มๆ ${name}`, `💰 คุ้มสุดตอนนี้ ${name}`, `🛒 ช้อปคุ้ม ${name}`] }[style], 6);
   const tag = s => '#' + s.replace(/[^\p{L}\p{M}\p{N}]/gu, '');
   const nameTag = (name.split(/\s+/).find(w => /\p{L}/u.test(w)) || '').replace(/[^\p{L}\p{M}\p{N}]/gu, '');
   const styleTags = { hype:[P.hype,'ของมันต้องมี'], pain:['ไอเทมแก้ปัญหา','ของดีบอกต่อ'], promo:['โปรดีบอกต่อ','ช้อปคุ้ม'] }[style];
@@ -911,8 +918,8 @@ function makeContent({ name, details, style, len, plat, usage = '', viral = 'aut
   let caption;
   if (plat === 'shopee') {
     const MAX = 150;
-    const featL = d.feats.filter(f => !isProof(f)).slice(0, 3).map(f => '✅ ' + f);
-    const priceL = priceLine || extraPromo.length ? '💰 ' + [priceLine, ...extraPromo].filter(Boolean).join(' · ') : '';
+    const featL = d.feats.filter(f => !isProof(f) && !PRICE_RE.test(f)).slice(0, 3).map(f => '✅ ' + f);
+    const priceL = ''; // แคปชันไม่ใส่ราคา เพราะราคาเปลี่ยนบ่อย
     let head = capHead.replace(name, shortName(name, 30));
     const build = (fs, pr, tg) => [head, ...fs, ...(pr ? [pr] : [])].join('\n') + (tg.length ? '\n' + tg.join(' ') : '');
     if (build([], priceL, tags.slice(0, 2)).length > MAX) head = capHead.split(' ')[0] + ' ' + shortName(name, 24);
@@ -924,8 +931,7 @@ function makeContent({ name, details, style, len, plat, usage = '', viral = 'aut
     caption = build(fs, pr, tg);
     if (caption.length > MAX) caption = caption.slice(0, MAX);
   } else {
-    caption = [capHead, '', ...d.feats.slice(0, 3).map(f => '✅ ' + f),
-      ...(priceLine || extraPromo.length ? ['💰 ' + [priceLine, ...extraPromo].filter(Boolean).join(' · ')] : []),
+    caption = [capHead, '', ...d.feats.filter(f => !PRICE_RE.test(f)).slice(0, 3).map(f => '✅ ' + f),
       '', P.foot, tags.join(' ')].join('\n').replace(/\n{3,}/g, '\n\n');
   }
 
@@ -2118,7 +2124,7 @@ ${reviews ? `รีวิวจากลูกค้าจริง:\n${reviews}
 - ห้ามขึ้นต้นด้วย บอกเลยว่า / รู้ไหมว่า / ต้องบอกว่า / เอาจริงๆ และห้ามใช้ emoji ในบทพูด
 - ห้ามอ้างสรรพคุณที่ไม่มีในข้อมูล ห้ามอ้างผลทางการแพทย์ ห้ามรับประกันผลลัพธ์
 - beats: ข้อความสั้นบนจอ 5 อัน (อันละไม่เกิน 18 ตัวอักษร ใส่ emoji ได้) เรียง hook, จุดเด่น, จุดเด่น, ความน่าเชื่อถือ, ชวนกดตะกร้า ห้ามซ้ำกับคำในบทพูด${say ? '' : ' ห้ามมีราคา'}
-- caption: แคปชันสั้นน่าคลิก${r.plat === 'shopee' ? ' รวมกับ hashtags ต้องไม่เกิน 150 ตัวอักษร' : ''} (ใส่ราคาได้ถ้ามีในข้อมูล)
+- caption: แคปชันสั้นน่าคลิก${r.plat === 'shopee' ? ' รวมกับ hashtags ต้องไม่เกิน 150 ตัวอักษร' : ''} ห้ามใส่ราคา ตัวเลขเงิน หรือเปอร์เซ็นต์ส่วนลดในแคปชัน
 - hashtags: 3-5 อัน ขึ้นต้นด้วย #
 - เขียนใหม่ให้ไม่ซ้ำคลิปอื่น (รหัสสุ่ม ${Math.random().toString(36).slice(2, 8)} ห้ามใส่รหัสนี้ในคำตอบ)`;
 }
@@ -2169,7 +2175,7 @@ $('aiWrite').addEventListener('click', async () => {
     const sc = current.script.map(p => ({ ...p }));
     sc[0].text = hook; sc[1].text = body.join(' '); sc[1].parts = body; sc[2].text = cta;
     aiBeats = (o.beats || []).map(b => String(b).trim()).filter(Boolean).slice(0, 5);
-    const r = { ...current, script:sc, caption:fitCaption(String(o.caption || ''), o.hashtags || [], current.plat), sceneArgs:[...current.sceneArgs.slice(0, 4), sc] };
+    const r = { ...current, script:sc, caption:fitCaption(noPrice(String(o.caption || '')), o.hashtags || [], current.plat), sceneArgs:[...current.sceneArgs.slice(0, 4), sc] };
     render(r);
     msg('aiNote', 'AI เขียนบทใหม่แล้ว ดูบทได้ที่การ์ด "สคริปต์วิดีโอและแคปชัน" ด้านล่าง ตรวจข้อความก่อนใช้ ถ้าไม่ชอบกดเขียนใหม่ได้ (คำสั่งวิดีโอและเสียงพากย์อัปเดตตามบทใหม่แล้ว)', true);
   } catch (e) { msg('aiNote', 'เขียนบทไม่สำเร็จ: ' + e.message, false); }
