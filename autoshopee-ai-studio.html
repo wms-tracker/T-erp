@@ -62,6 +62,10 @@
       <span><b class="text-stone-900">💰 พูดราคาในคลิป</b><small class="block text-stone-600">แนะนำให้ปิด เพราะราคาเปลี่ยนบ่อย แต่คลิปอยู่นาน ราคาจะใส่ในแคปชันเสมอ</small></span>
     </label>
 
+    <label for="cat" class="label mt-4">หมวดสินค้า</label>
+    <select id="cat" class="field"></select>
+    <p id="catHint" class="mt-1 text-xs leading-relaxed text-stone-600">ระบบเลือกหมวดจากชื่อสินค้าให้ ถ้าไม่ตรงให้เลือกเอง หมวดกำหนดท่าใช้งาน ฉาก ชุด และเสียงในคลิป</p>
+
     <label for="usage" class="label mt-4">วิธีใช้สินค้าในคลิป <span class="font-normal text-stone-500">(ไม่บังคับ)</span></label>
     <input id="usage" type="text" maxlength="200" autocomplete="off" class="field" placeholder="เช่น ย่อเข่า ถือมือละอัน แล้วสะบัดขึ้นลงสลับกัน">
     <p id="usageHint" class="mt-1 text-xs leading-relaxed text-stone-600">บอกท่าหรือวิธีใช้ให้ AI ทำตาม ถ้าไม่ใส่ ระบบจะใช้ท่าที่รู้จักหรือท่าทั่วไปของหมวดสินค้า</p>
@@ -409,8 +413,12 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 const CATS = [
   { re:/แก้วเก็บ|แก้วน้ำ|แก้ว|กระบอกน้ำ|ขวดน้ำ|กระติก|tumbler/i, it:'แก้วใบนี้', pain:'น้ำแข็งละลายเร็ว', life:'ทั้งโต๊ะทำงาน ในรถ และวันที่ออกไปข้างนอก', tags:['แก้วน้ำ','ของใช้ประจำวัน'],
     en:'insulated drink tumbler', set:'a sunlit cafe table with soft morning light', detail:'the rim, the lid seal and the surface finish of the body' },
-  { re:/เซรั่ม|ครีม|สกินแคร์|กันแดด|โลชั่น|มาส์ก|โทนเนอร์|คลีนซิ่ง|โฟมล้างหน้า|สบู่|เจลอาบน้ำ|สครับ|ยาสีฟัน|serum|sunscreen/i, it:'ตัวนี้', pain:'ผิวดูไม่สดใส เลือกสกินแคร์ไม่ถูก', life:'ทั้งรูทีนเช้าและก่อนนอน', tags:['สกินแคร์','บิวตี้'],
+  { re:/เซรั่ม|ครีม|สกินแคร์|กันแดด|โลชั่น|มาส์ก|โทนเนอร์|คลีนซิ่ง|โฟมล้างหน้า|สครับ|serum|sunscreen/i, it:'ตัวนี้', pain:'ผิวดูไม่สดใส เลือกสกินแคร์ไม่ถูก', life:'ทั้งรูทีนเช้าและก่อนนอน', tags:['สกินแคร์','บิวตี้'],
     en:'skincare product', set:'a clean marble vanity with soft diffused window light', detail:'the packaging finish and the smooth texture of the formula swirling on glass' },
+  { re:/สบู่|เจลอาบน้ำ|ครีมอาบน้ำ|โฟมอาบน้ำ|ออยล์อาบน้ำ|ชาวเวอร์|shower|body\s*wash|soap/i, it:'ขวดนี้', pain:'อาบน้ำแล้วผิวแห้งตึง', life:'ทั้งอาบน้ำตอนเช้าและก่อนนอน', tags:['อาบน้ำ','ผิวหอม'],
+    en:'body wash product', set:'a bright clean bathroom with soft steam and white tiles', detail:'the bottle finish and the rich creamy lather' },
+  { re:/ยาสีฟัน|แปรงสีฟัน|น้ำยาบ้วนปาก|บ้วนปาก|ไหมขัดฟัน|ฟอกฟันขาว|ฟันขาว|ดูแลช่องปาก|สเปรย์ระงับกลิ่นปาก|toothpaste|toothbrush|mouthwash|dental\s*floss/i, it:'ตัวนี้', pain:'ปากไม่สดชื่น ไม่มั่นใจเวลาคุยใกล้ๆ', life:'ทั้งตอนเช้าและก่อนนอน', tags:['ดูแลช่องปาก','ฟันขาว'],
+    en:'oral care product', set:'a bright clean bathroom sink with a mirror and morning light', detail:'the packaging finish and the clean texture of the product' },
   { re:/(?<!ผสม|ไม่มี|ปราศจาก|ไม่ใส่)น้ำหอม|โคโลญ|โคโลน|บอดี้\s*มิสต์|บอดี้\s*มิส|body\s*mist|perfume|parfum|cologne|eau\s*de|\bED[PT]\b|fragrance/i, it:'ขวดนี้', pain:'หากลิ่นที่ใช่และติดทนไม่เจอ', life:'ทั้งวันทำงาน นัดเดต และออกงาน', tags:['น้ำหอม','กลิ่นหอม'],
     en:'fragrance', set:'an elegant dressing table with soft golden light and gentle reflections', detail:'the glass bottle, the cap and the fine mist when it is sprayed' },
   { re:/ลิป|คุชชั่น|แป้งพัฟ|แป้งฝุ่น|มาสคาร่า|บลัช|ปัดแก้ม|อายแชโดว์|อายไลเนอร์|เขียนคิ้ว|รองพื้น|คอนซีลเลอร์|ไพรเมอร์|ทาเล็บ|lipstick|cushion/i, it:'ตัวนี้', pain:'แต่งหน้าแล้วไม่ได้ลุคที่อยากได้', life:'ทั้งลุคทำงาน ลุคเที่ยว และลุคออกเดต', tags:['เมคอัพ','บิวตี้'],
@@ -435,7 +443,7 @@ const CATS = [
     en:'food product', set:'a rustic wooden table with appetizing warm light', detail:'the appetizing texture, the crumbs and the packaging finish' },
   { re:/พัดลม|fan/i, it:'ตัวนี้', pain:'อากาศร้อนจนทำอะไรไม่ไหว', life:'ทั้งที่บ้าน ที่ทำงาน และกลางแจ้ง', tags:['พัดลม','คลายร้อน'],
     en:'fan', set:'a bright airy room with curtains moving gently', detail:'the blades, the grille and the control details' },
-  { re:/ไดร์|หนีบผม|ม้วนผม|หวี|แปรงผม|แชมพู|ครีมนวด|บำรุงผม|ทรีตเมนต์|hair/i, it:'ตัวนี้', pain:'ผมจัดทรงยาก', life:'ทั้งวันเร่งรีบและวันที่อยากจัดเต็ม', tags:['ดูแลผม','บิวตี้'],
+  { re:/ครีมย้อมผม|ย้อมผม|สีย้อมผม|ยาย้อมผม|ทำสีผม|ครีมเปลี่ยนสีผม|เปลี่ยนสีผม|ฟอกสีผม|ปิดผมขาว|ปิดหงอก|hair\s*(?:colou?r|dye)|colou?r\s*cream|bleach(?:ing)?\s*cream|ครีมยืดผม|ยืดผม|ดัดผม|ไดร์|หนีบผม|ม้วนผม|หวี|แปรงผม|แชมพู|ครีมนวด|บำรุงผม|ทรีตเมนต์|hair/i, it:'ตัวนี้', pain:'ผมจัดทรงยาก', life:'ทั้งวันเร่งรีบและวันที่อยากจัดเต็ม', tags:['ดูแลผม','บิวตี้'],
     en:'hair care product', set:'a bright bathroom shelf with soft reflections', detail:'the surface finish, the edges and the functional parts' },
   { re:/โคมไฟ|หมอน|ผ้าห่ม|ที่นอน|ผ้าปู|ผ้าม่าน|ชั้นวาง|กล่องเก็บ|ตะกร้า|ที่แขวน|ราวแขวน|เก้าอี้|โต๊ะ|พรม|นาฬิกาแขวน|แจกัน|ไฟประดับ|เครื่องหอม|เทียนหอม|ก้านไม้หอม|lamp|pillow/i, it:'ชิ้นนี้', pain:'อยากให้ห้องน่าอยู่แต่ไม่รู้จะเริ่มตรงไหน', life:'ทั้งบ้าน คอนโด และหอพัก', tags:['แต่งบ้าน','จัดห้อง'],
     en:'home living product', set:'a cozy minimal room with warm golden light', detail:'the material, the joints or seams and the surface texture' },
@@ -449,6 +457,8 @@ const GENERIC = { it:'ชิ้นนี้', pain:'ซื้อของมา�
 const FIT = {
   'insulated drink tumbler':['hands', 'ใช้มือใส่น้ำแข็งแล้วปิดฝา เห็นความเย็นชัดกว่าให้คนถือ'],
   'fragrance':['hands', 'ฉีดที่ข้อมือให้เห็นละอองบางๆ ในแสงสวย แบบรีวิวน้ำหอม'],
+  'body wash product':['hands', 'ตีฟองในมือให้เห็นฟองนุ่มแน่น ชัดกว่าให้คนถือ'],
+  'oral care product':['presenter', 'เห็นรอยยิ้มและฟันจริง ดูน่าเชื่อถือ'],
   'skincare product':['hands', 'ปาดเนื้อครีมบนหลังมือ เห็นเนื้อสัมผัสชัด แบบรีวิวสกินแคร์'],
   'makeup product':['presenter', 'เครื่องสำอางต้องเห็นบนใบหน้าจริง'],
   'personal audio device':['product', 'สินค้าไอทีดูพรีเมียมเมื่อเน้นแสงและรายละเอียด'],
@@ -467,7 +477,9 @@ const FIT = {
   'pet product':['hands', 'เห็นมือกับสัตว์เลี้ยงใช้สินค้า น่ารักและเป็นธรรมชาติ'],
   'product shown in the reference image':['unbox', 'แกะกล่องรีวิวใช้ได้กับสินค้าทุกแบบ']
 };
-function detectCat(name) {
+const ALLCATS = () => [...CATS, PET, GENERIC];
+function detectCat(name, pick = 'auto') {
+  if (pick && pick !== 'auto') { const c = ALLCATS().find(x => x.en === pick); if (c) return c; }
   if (/แมว|สุนัข|น้องหมา|หมา(?!ย)|สัตว์เลี้ยง|\bpet\b/i.test(name)) return PET;
   let best = GENERIC, at = Infinity, len = 0;      // ภาษาไทยคำหลักอยู่หน้า จึงเลือกหมวดที่พบก่อนสุด ถ้าตำแหน่งเท่ากันเลือกคำที่ยาวกว่า (ครีมนวด > ครีม)
   for (const c of CATS) { const m = name.match(c.re); if (m && (m.index < at || (m.index === at && m[0].length > len))) { at = m.index; len = m[0].length; best = c; } }
@@ -649,6 +661,8 @@ const seconds = (s, rate = 1) => units(s) / CPS / rate;
 const VIRAL_FIT = {
   'insulated drink tumbler':['test', 'ทดสอบให้เห็นกับตา คนดูอยากรู้ผลเลยดูจนจบ'],
   'fragrance':['pov', 'เล่าแบบเพื่อนบอกต่อว่ากลิ่นนี้มีคนทัก ดูเป็นรีวิวจริง'],
+  'body wash product':['asmr', 'เสียงปั๊มกับฟองนุ่มๆ ฟังเพลิน คนหยุดดู'],
+  'oral care product':['result', 'เห็นรอยยิ้มสดชื่นตั้งแต่วินาทีแรก'],
   'skincare product':['asmr', 'เนื้อครีมกับเสียงปั๊มแบบ ASMR ทำให้คนหยุดเลื่อน'],
   'makeup product':['result', 'เห็นสีบนผิวตั้งแต่วินาทีแรก'],
   'personal audio device':['pov', 'มุมเซลฟี่แบบเพื่อนบอกต่อ ดูเป็นรีวิวจริง'],
@@ -674,6 +688,8 @@ const VTAG = { result:'👀 ดูผลลัพธ์', beforeafter:'ก่อ
 const ASMR = {
   'insulated drink tumbler':['ice cubes clinking into the tumbler and the lid clicking shut', 'น้ำแข็งกระทบแก้วและเสียงฝาปิดดังคลิก'],
   'fragrance':['the soft hiss of the spray and the cap clicking back on', 'เสียงฉีดสเปรย์ฟู่เบาๆ และเสียงปิดฝาดังคลิก'],
+  'body wash product':['the pump pressing and soft foam squishing between the hands', 'เสียงกดปั๊มและเสียงฟองนุ่มๆ ในมือ'],
+  'oral care product':['the cap clicking open and soft brushing', 'เสียงเปิดฝาดังคลิก และเสียงแปรงฟันเบาๆ'],
   'skincare product':['the soft pump, the cream gliding and gentle tapping on skin', 'เสียงปั๊มเบาๆ เนื้อครีมไล้ และเสียงตบผิวเบาๆ'],
   'makeup product':['the compact clicking open and soft brush strokes', 'เสียงตลับเปิดดังคลิก และเสียงแปรงปัดเบาๆ'],
   'personal audio device':['the charging case snapping shut', 'เสียงเคสชาร์จปิดดังแป๊ะ'],
@@ -742,9 +758,9 @@ const PLATS = {
     rule:'วางลิงก์ Lazada ในโพสต์ และใช้ราคาจากหน้าสินค้า Lazada' }
 };
 
-function makeContent({ name, details, style, len, plat, usage = '', viral = 'auto', reviews = '', sayPrice = false }) {
+function makeContent({ name, details, style, len, plat, usage = '', viral = 'auto', reviews = '', sayPrice = false, cat = 'auto' }) {
   const P = PLATS[plat];
-  const c = detectCat(name), d = parseDetails(details), v = round, it = c.it;
+  const c = detectCat(name, cat), d = parseDetails(details), v = round, it = c.it;
   const vfit = VIRAL_FIT[c.en] || VIRAL_FIT['product shown in the reference image'];
   const vs = viral === 'auto' ? vfit[0] : viral;
   const pick = (a, shift = 0) => cyc(a, Math.max(0, v), shift);
@@ -905,6 +921,8 @@ function makeContent({ name, details, style, len, plat, usage = '', viral = 'aut
 const TH = {
   'insulated drink tumbler':['แก้วเก็บอุณหภูมิ', 'โต๊ะคาเฟ่ที่มีแสงแดดยามเช้านุ่มๆ', 'ขอบแก้ว ซีลฝาปิด และผิวของตัวแก้ว'],
   'fragrance':['น้ำหอม', 'โต๊ะเครื่องแป้งหรูหรา แสงสีทองนุ่มๆ มีเงาสะท้อนอ่อนๆ', 'ขวดแก้ว ฝาขวด และละอองบางๆ ตอนฉีด'],
+  'body wash product':['ผลิตภัณฑ์อาบน้ำ', 'ห้องน้ำสว่างสะอาด มีไอน้ำบางๆ กระเบื้องขาว', 'ผิวขวด และฟองนุ่มแน่น'],
+  'oral care product':['ผลิตภัณฑ์ดูแลช่องปาก', 'อ่างล้างหน้าในห้องน้ำสว่าง มีกระจกและแสงยามเช้า', 'ผิวบรรจุภัณฑ์ และเนื้อผลิตภัณฑ์ที่ดูสะอาด'],
   'skincare product':['ผลิตภัณฑ์บำรุงผิว', 'โต๊ะเครื่องแป้งหินอ่อนสะอาดตา มีแสงนุ่มจากหน้าต่าง', 'ผิวของบรรจุภัณฑ์ และเนื้อผลิตภัณฑ์เนียนๆ ที่ไหลวนบนแผ่นกระจก'],
   'makeup product':['เครื่องสำอาง', 'โต๊ะเครื่องแป้งโทนพาสเทล มีเงาสะท้อนวาว', 'ผิวของตลับ เม็ดสี และเนื้อละเอียดของผลิตภัณฑ์'],
   'personal audio device':['อุปกรณ์ฟังเสียง', 'โต๊ะสีเข้ม มีแสงขอบโทนอุ่นบางๆ', 'ผิวด้าน รอยต่อที่เรียบร้อย และปุ่มควบคุม'],
@@ -932,6 +950,12 @@ const ACT = {
   'insulated drink tumbler': {
     pain:['The presenter at a hot office desk, looking at a plain glass of iced drink whose ice has almost melted','The presenter sighs and pushes the plain glass aside','นักแสดงนั่งที่โต๊ะทำงานที่ร้อน มองแก้วน้ำธรรมดาที่น้ำแข็งเกือบละลายหมด','นักแสดงถอนหายใจแล้วเลื่อนแก้วธรรมดาออกไป'],
     use:['The presenter sitting at a bright desk, holding the product close to the lips','The presenter takes one slow sip and smiles','นักแสดงนั่งที่โต๊ะทำงานสว่าง ถือสินค้าใกล้ริมฝีปาก','นักแสดงจิบหนึ่งครั้งช้าๆ แล้วยิ้ม'] },
+  'body wash product': {
+    pain:['The presenter in a bathrobe after a shower, touching a dry, tight-looking forearm and frowning slightly','The presenter rubs the forearm once and sighs','นักแสดงใส่เสื้อคลุมหลังอาบน้ำ แตะแขนที่ดูแห้งตึงแล้วขมวดคิ้วเล็กน้อย','นักแสดงลูบแขนหนึ่งครั้งแล้วถอนหายใจ'],
+    use:['The presenter in a bathrobe at a bright bathroom sink, holding the product, a little rich foam on one forearm','The presenter smooths the soft foam along the forearm and smiles','นักแสดงใส่เสื้อคลุมยืนที่อ่างล้างหน้าในห้องน้ำสว่าง ถือสินค้า มีฟองนุ่มเล็กน้อยบนแขนข้างหนึ่ง','นักแสดงลูบฟองนุ่มไปตามแขนแล้วยิ้ม'] },
+  'oral care product': {
+    pain:['The presenter talking close to a friend, covering the mouth with one hand, looking unsure','The presenter steps back slightly, still covering the mouth','นักแสดงคุยกับเพื่อนระยะใกล้ เอามือปิดปาก สีหน้าไม่มั่นใจ','นักแสดงถอยออกเล็กน้อย ยังเอามือปิดปากอยู่'],
+    use:['The presenter at a bright bathroom mirror, holding the product','The presenter smiles widely at the mirror, showing clean bright teeth','นักแสดงยืนหน้ากระจกห้องน้ำสว่าง ถือสินค้า','นักแสดงยิ้มกว้างให้กระจก เห็นฟันสะอาดสดใส'] },
   'skincare product': {
     pain:['The presenter at a bathroom mirror, looking undecided at many plain unlabelled bottles','The presenter looks down at the bottles and sighs softly','นักแสดงยืนหน้ากระจกห้องน้ำ มองขวดเปล่าไม่มีฉลากจำนวนมากอย่างลังเล','นักแสดงก้มมองขวดแล้วถอนหายใจเบาๆ'],
     use:['The presenter in a bright bathroom, holding the product in one hand, a fingertip of the other hand near the cheek','The presenter pats the cheek gently once with the fingertip','นักแสดงในห้องน้ำสว่าง มือหนึ่งถือสินค้า ปลายนิ้วอีกมืออยู่ใกล้แก้ม','นักแสดงใช้ปลายนิ้วแตะแก้มเบาๆ หนึ่งครั้ง'] },
@@ -999,6 +1023,14 @@ const STAGE = {
     wear:{ f:[['a casual white shirt with light jeans', 'เสื้อเชิ้ตขาวลำลองกับยีนส์สีอ่อน'], ['a beige blazer over a simple top', 'เบลเซอร์สีเบจทับเสื้อเรียบ'], ['a pastel blue hoodie', 'เสื้อฮู้ดสีฟ้าพาสเทล']],
            m:[['a casual white shirt with chinos', 'เสื้อเชิ้ตขาวลำลองกับกางเกงชิโน'], ['a navy office shirt', 'เสื้อเชิ้ตทำงานสีกรมท่า'], ['a gray hoodie', 'เสื้อฮู้ดสีเทา']] },
     sets:[['an office desk by a window with a laptop and green plants', 'โต๊ะทำงานริมหน้าต่าง มีแล็ปท็อปและต้นไม้สีเขียว'], ['a picnic blanket in a green park on a sunny day', 'ผ้าปูปิกนิกในสวนสีเขียว วันแดดดี']] },
+  'body wash product': {
+    wear:{ f:[['a soft white bathrobe with a towel hair wrap', 'เสื้อคลุมอาบน้ำสีขาวนุ่มกับผ้าขนหนูพันผม'], ['a pastel pink bathrobe', 'เสื้อคลุมอาบน้ำสีชมพูพาสเทล'], ['a light gray towel robe', 'เสื้อคลุมผ้าขนหนูสีเทาอ่อน']],
+           m:[['a white bathrobe', 'เสื้อคลุมอาบน้ำสีขาว'], ['a gray towel robe', 'เสื้อคลุมผ้าขนหนูสีเทา'], ['a navy bathrobe', 'เสื้อคลุมอาบน้ำสีกรมท่า']] },
+    sets:[['a modern bathroom with green plants and a rain shower behind', 'ห้องน้ำโมเดิร์น มีต้นไม้สีเขียวและฝักบัวเรนชาวเวอร์ด้านหลัง'], ['a spa-like bathroom with warm wooden accents and soft light', 'ห้องน้ำสไตล์สปา ตกแต่งไม้โทนอุ่น แสงนุ่ม']] },
+  'oral care product': {
+    wear:{ f:[['a comfy pastel pajama set', 'ชุดนอนสีพาสเทลใส่สบาย'], ['a plain white T-shirt', 'เสื้อยืดสีขาวเรียบ'], ['a light blue loungewear top', 'เสื้ออยู่บ้านสีฟ้าอ่อน']],
+           m:[['a plain gray T-shirt', 'เสื้อยืดสีเทาเรียบ'], ['a navy pajama set', 'ชุดนอนสีกรมท่า'], ['a white T-shirt', 'เสื้อยืดสีขาว']] },
+    sets:[['a bright modern bathroom with a large mirror', 'ห้องน้ำโมเดิร์นสว่าง มีกระจกบานใหญ่'], ['a minimal white bathroom with small plants by the window', 'ห้องน้ำมินิมอลสีขาว มีต้นไม้เล็กริมหน้าต่าง']] },
   'skincare product': {
     wear:{ f:[['a soft white bathrobe with a fabric headband', 'เสื้อคลุมอาบน้ำสีขาวนุ่มกับที่คาดผมผ้า'], ['pastel pink loungewear', 'ชุดอยู่บ้านสีชมพูพาสเทล'], ['a simple cream tank top', 'เสื้อกล้ามสีครีมเรียบ']],
            m:[['a white bathrobe', 'เสื้อคลุมอาบน้ำสีขาว'], ['a plain light gray T-shirt', 'เสื้อยืดสีเทาอ่อนเรียบ'], ['a navy loungewear set', 'ชุดอยู่บ้านสีกรมท่า']] },
@@ -1077,6 +1109,8 @@ const HANDS = { f:["a woman's hands with a neat nude manicure", 'มือผู
 const HAND = {
   'insulated drink tumbler':['One hand holds the product over the table while the other hand drops clear ice cubes into it','Ice cubes drop into the product one by one, then the hand closes the lid','มือหนึ่งถือสินค้าเหนือโต๊ะ อีกมือกำลังใส่น้ำแข็งก้อนใสลงไป','น้ำแข็งตกลงในสินค้าทีละก้อน แล้วมือปิดฝา'],
   'fragrance':['One hand holds the product a short distance from the inner wrist of the other hand','The finger presses the spray nozzle once and a fine mist settles on the inner wrist','มือหนึ่งถือสินค้าห่างจากข้อมือด้านในของอีกข้างเล็กน้อย','นิ้วกดหัวสเปรย์หนึ่งครั้ง ละอองบางๆ ลงบนข้อมือด้านใน'],
+  'body wash product':['One hand presses the pump, a little of the product in the other palm','The hands rub together slowly and the product turns into rich, soft foam','มือหนึ่งกดปั๊ม มีเนื้อผลิตภัณฑ์เล็กน้อยในฝ่ามืออีกข้าง','สองมือถูกันช้าๆ จนเนื้อผลิตภัณฑ์กลายเป็นฟองนุ่มแน่น'],
+  'oral care product':['One hand holds a toothbrush over the sink, the other hand holds the product','The hand squeezes a small strip of the product onto the toothbrush bristles','มือหนึ่งถือแปรงสีฟันเหนืออ่าง อีกมือถือสินค้า','มือบีบสินค้าเป็นเส้นเล็กๆ ลงบนขนแปรง'],
   'skincare product':['One hand holds the product, a small amount of the formula on the back of the other hand','The fingertip spreads the formula gently on the back of the hand until it absorbs','มือหนึ่งถือสินค้า มีเนื้อผลิตภัณฑ์เล็กน้อยบนหลังมืออีกข้าง','ปลายนิ้วเกลี่ยเนื้อผลิตภัณฑ์บนหลังมือเบาๆ จนซึมหาย'],
   'makeup product':['One hand holds the opened product, the back of the other hand ready for a swatch','The fingertip swipes the product once on the back of the hand, showing the color','มือหนึ่งถือสินค้าที่เปิดอยู่ หลังมืออีกข้างพร้อมให้ปาดสี','ปลายนิ้วปาดสินค้าบนหลังมือหนึ่งครั้ง ให้เห็นสีชัดๆ'],
   'personal audio device':['The hands hold the product above the desk','The finger presses the control once and a small light turns on','มือถือสินค้าไว้เหนือโต๊ะ','นิ้วกดปุ่มควบคุมหนึ่งครั้ง ไฟเล็กๆ ติดขึ้น'],
@@ -1109,6 +1143,18 @@ const CUES = [
 // สินค้าที่ต้องใช้ท่าเฉพาะ: บอก AI ให้ชัดว่าหน้าตาเป็นยังไง มีกี่ชิ้น และใช้ท่าไหน ไม่ให้เดาจากรูปเอง
 // shape = รูปร่างสินค้า, pose = ท่าในภาพนิ่ง, move = ท่าในวิดีโอ (ไม่มีประธาน), pair = มีสองชิ้นถือมือละชิ้น
 const HOWTO = [
+  { re:/แปรงสีฟัน|toothbrush/i,
+    shape:['a toothbrush', 'แปรงสีฟัน'],
+    pose:['holds the toothbrush with a little toothpaste on the bristles at a bathroom mirror', 'ถือแปรงสีฟันที่มียาสีฟันเล็กน้อยบนขนแปรง หน้ากระจกห้องน้ำ'],
+    move:['brushes the teeth gently in small circles, then smiles showing clean teeth', 'แปรงฟันเบาๆ เป็นวงเล็กๆ แล้วยิ้มให้เห็นฟันสะอาด'] },
+  { re:/น้ำยาบ้วนปาก|บ้วนปาก|mouthwash/i,
+    shape:['a bottle of mouthwash', 'ขวดน้ำยาบ้วนปาก'],
+    pose:['holds the mouthwash bottle and its cap over a bathroom sink', 'ถือขวดน้ำยาบ้วนปากกับฝาขวดเหนืออ่างล้างหน้า'],
+    move:['pours the mouthwash into the cap, rinses briefly, then smiles fresh at the mirror', 'เทน้ำยาบ้วนปากลงฝา บ้วนปากสั้นๆ แล้วยิ้มสดชื่นให้กระจก'] },
+  { re:/ครีมย้อมผม|ย้อมผม|สีย้อมผม|ยาย้อมผม|ทำสีผม|ครีมเปลี่ยนสีผม|เปลี่ยนสีผม|ฟอกสีผม|ปิดผมขาว|ปิดหงอก|hair\s*(?:colou?r|dye)|colou?r\s*cream|bleach(?:ing)?\s*cream/i,
+    shape:['a hair colour cream (hair dye) that is applied only to the hair with a tinting brush or gloved fingers, never spread or rubbed on the skin or the back of the hand', 'ครีมย้อมผม ใช้ทาที่เส้นผมด้วยแปรงย้อมหรือมือที่ใส่ถุงมือเท่านั้น ไม่ทาหรือเกลี่ยบนผิวหรือหลังมือ'],
+    pose:['wears thin gloves, holding a tinting brush loaded with the colour cream next to a lifted section of hair', 'สวมถุงมือบาง ถือแปรงย้อมที่มีครีมสีอยู่ ข้างปอยผมที่ยกขึ้น'],
+    move:['brushes the colour cream onto the lifted section of hair from root to tip in slow even strokes, then the finished hair is shown glossy and evenly coloured', 'ใช้แปรงปาดครีมสีลงบนปอยผมจากโคนถึงปลายช้าๆ สม่ำเสมอ แล้วเห็นผมที่ทำสีเสร็จ เงางามและสีสม่ำเสมอ'] },
   { re:/(?<!ผสม|ไม่มี|ปราศจาก|ไม่ใส่)น้ำหอม|โคโลญ|โคโลน|บอดี้\s*มิสต์|บอดี้\s*มิส|body\s*mist|perfume|parfum|cologne|eau\s*de|\bED[PT]\b|fragrance/i,
     shape:['a bottle of liquid perfume with a spray nozzle; it is used as a fine spray mist, never rubbed or spread on the skin like a cream', 'ขวดน้ำหอมชนิดสเปรย์ ใช้ฉีดเป็นละอองบางๆ ไม่ใช่ครีม ห้ามทาหรือเกลี่ยบนผิว'],
     pose:['holds the perfume bottle a short distance from the inner wrist, a finger resting on the spray nozzle', 'ถือขวดน้ำหอมห่างจากข้อมือด้านในเล็กน้อย นิ้ววางบนหัวสเปรย์'],
@@ -1845,10 +1891,21 @@ function nameError(on) {
   $('nameErr').classList.toggle('hidden', !on); $('name').setAttribute('aria-invalid', on); $('name').classList.toggle('border-red-600', on);
 }
 $('btnSample').addEventListener('click', () => {
-  const s = SAMPLES[si++ % SAMPLES.length]; $('name').value = s.name; $('details').value = s.details; nameError(false);
+  const s = SAMPLES[si++ % SAMPLES.length]; $('name').value = s.name; $('details').value = s.details; nameError(false); $('cat').value = 'auto'; catAuto();
   toast('ใส่ข้อมูลตัวอย่างแล้ว');
 });
 $('name').addEventListener('input', () => nameError(false));
+// เมนูหมวด: ตัวเลือกแรกบอกหมวดที่ระบบตรวจเจอจากชื่อ
+const catSel = $('cat');
+catSel.append(el('option', '', ''), ...ALLCATS().map(c => { const o = el('option', '', TH[c.en][0]); o.value = c.en; return o; }));
+catSel.options[0].value = 'auto';
+function catAuto() {
+  const n = $('name').value.trim(), c = detectCat(n);
+  catSel.options[0].textContent = n ? `🔍 อัตโนมัติ: ${TH[c.en][0]}` : '🔍 อัตโนมัติ (ตามชื่อสินค้า)';
+  $('catHint').textContent = catSel.value !== 'auto' ? `ใช้หมวดที่เลือกเอง: ${TH[catSel.value][0]} (เลือก "อัตโนมัติ" เพื่อให้ระบบเลือกจากชื่อ)`
+    : n ? `ระบบเลือกหมวด "${TH[c.en][0]}" จากชื่อสินค้า ถ้าไม่ตรงให้เลือกเอง หมวดกำหนดท่าใช้งาน ฉาก ชุด และเสียงในคลิป` : 'ระบบเลือกหมวดจากชื่อสินค้าให้ ถ้าไม่ตรงให้เลือกเอง หมวดกำหนดท่าใช้งาน ฉาก ชุด และเสียงในคลิป';
+}
+$('name').addEventListener('input', catAuto); catSel.addEventListener('change', catAuto); catAuto();
 // มือถือ: วิธีดึงข้อมูลแบบมือถือ และแถบลัดด้านล่าง
 if (matchMedia('(pointer: coarse)').matches) $('mobileImport').classList.remove('hidden');
 (() => {
@@ -1872,7 +1929,7 @@ function importLink() {
   const raw = $('link').value.trim(); if (!raw) return false;
   const r = parseLink(raw);
   if (r.name) {
-    $('name').value = r.name; nameError(false); setPlat(r.plat);
+    $('name').value = r.name; nameError(false); $('cat').value = 'auto'; catAuto(); setPlat(r.plat);
     importNote(`ได้ชื่อสินค้าจากลิงก์แล้ว และเลือกแพลตฟอร์ม ${PLAT_TH[r.plat]} ให้ ถ้าอยากได้ราคาและจุดเด่นด้วย ให้วางข้อความหน้าสินค้าในช่องถัดไป`, true);
   } else { setPlat(r.plat); importNote(r.err, false); }
   return true;
@@ -1881,7 +1938,7 @@ function importPage() {
   const raw = $('pageText').value; if (!raw.trim()) return false;
   const r = parsePage(raw);
   if (!r.name && !r.feats.length && !r.sale && !r.reviews.length) { importNote('ไม่เจอข้อมูลสินค้าในข้อความนี้ ลองเปิดหน้าสินค้าให้โหลดครบ เลื่อนลงไปถึงรายละเอียดสินค้า แล้วกด Ctrl+A, Ctrl+C ใหม่', false); return true; }
-  if (r.name) { $('name').value = r.name; nameError(false); }
+  if (r.name) { $('name').value = r.name; nameError(false); $('cat').value = 'auto'; catAuto(); }
   if (r.details) $('details').value = r.details;
   if (r.reviews.length) $('reviews').value = r.reviews.join('\n');
   const got = [r.name && 'ชื่อ', r.sale && `ราคา ${baht(r.sale)} บาท${r.normal ? ` (ปกติ ${baht(r.normal)})` : ''}`, r.feats.length && `จุดเด่น ${r.feats.length} ข้อ`, r.reviews.length && `รีวิวลูกค้า ${r.reviews.length} ข้อ`, r.sold && `ขายแล้ว ${r.sold}`, r.rating && `รีวิว ${r.rating} ดาว`].filter(Boolean);
@@ -1902,7 +1959,7 @@ $('form').addEventListener('submit', e => {
   if ($('btnGen').disabled) return;
   stopSpeech(); round++;
   const val = n => document.querySelector(`input[name=${n}]:checked`).value;
-  const input = { name, details: $('details').value.trim(), usage: $('usage').value.trim(), viral: val('viral'), reviews: $('reviews').value, sayPrice: $('sayPrice').checked, plat: val('plat'), style: val('style'), len: +val('len') };
+  const input = { name, details: $('details').value.trim(), usage: $('usage').value.trim(), cat: $('cat').value, viral: val('viral'), reviews: $('reviews').value, sayPrice: $('sayPrice').checked, plat: val('plat'), style: val('style'), len: +val('len') };
   $('btnGen').disabled = true;
   $('empty').classList.add('hidden'); $('results').classList.add('hidden'); $('loading').classList.remove('hidden');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
