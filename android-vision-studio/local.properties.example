@@ -1,0 +1,9 @@
+# Copy to local.properties (git-ignored) and fill in. Android Studio also writes sdk.dir here.
+sdk.dir=C\:\\Users\\YOU\\AppData\\Local\\Android\\Sdk
+
+# OAuth 2.0 client of type "Web application" from Google Cloud Console > Credentials.
+# Used as serverClientId for Sign in with Google. Not a secret, but do not hard-code it.
+WEB_CLIENT_ID=
+
+# Your WebAuthn (passkey) relying-party server, with trailing slash. Leave empty to disable passkeys.
+API_BASE_URL=

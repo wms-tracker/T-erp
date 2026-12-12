@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+# Real Firebase config holds project keys: never commit it.
+/app/google-services.json
+*.jks
+*.keystore
+# The repo root ignores every index.html; the in-app help page must still be tracked.
+!/app/src/main/assets/help/index.html

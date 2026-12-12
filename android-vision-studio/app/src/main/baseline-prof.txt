@@ -1,0 +1,8 @@
+# Baseline profile rules shipped with the APK and installed by androidx.profileinstaller.
+# Generate a real profile with the Baseline Profile Gradle plugin + Macrobenchmark later.
+HSPLcom/visionstudio/app/VisionStudioApp;->onCreate()V
+HSPLcom/visionstudio/app/ui/main/MainActivity;->onCreate(Landroid/os/Bundle;)V
+HSPLcom/visionstudio/app/ui/main/MainPagerAdapter;->createFragment(I)Landroidx/fragment/app/Fragment;
+HSPLcom/visionstudio/app/gl/EffectRenderer;->onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V
+Lcom/visionstudio/app/gl/**;
+Lcom/visionstudio/app/ui/**;
