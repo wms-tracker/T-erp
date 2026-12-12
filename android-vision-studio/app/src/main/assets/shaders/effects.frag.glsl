@@ -70,13 +70,31 @@ vec3 encodeOutput(vec3 linearRgb) {
 }
 
 // ---------- tone mapping ----------
+// Narkowicz's ACES fit, made for scene-linear HDR. Used as-is on an SDR photo it crushes
+// shadows (sRGB 0.10 -> 0.05) and caps white at 0.91, so the picture looks too dark.
+// Two corrections:
+//  * divide by the curve's value at kAcesWhite, so linear 2.0 (white + 1 EV) reaches 1.0
+//    and highlights still roll off when exposure is raised;
+//  * blend back to the identity below mid-grey (0.18), removing the toe.
+vec3 acesFit(vec3 x) {
+    const float a = 2.51; const float b = 0.03;
+    const float cc = 2.43; const float d = 0.59; const float e = 0.14;
+    return (x * (a * x + b)) / (x * (cc * x + d) + e);
+}
+
+const float kAcesWhite = 2.0;
+
+vec3 acesSdr(vec3 c) {
+    vec3 shoulder = min(acesFit(c) / acesFit(vec3(kAcesWhite)), vec3(1.0));
+    vec3 t = smoothstep(vec3(0.0), vec3(0.18), c);
+    return mix(c, shoulder, t);
+}
+
 vec3 toneMap(vec3 c) {
     if (uToneMap == 1) {
         return c / (1.0 + c);
     } else if (uToneMap == 2) {
-        const float a = 2.51; const float b = 0.03;
-        const float cc = 2.43; const float d = 0.59; const float e = 0.14;
-        return clamp((c * (a * c + b)) / (c * (cc * c + d) + e), 0.0, 1.0);
+        return clamp(acesSdr(max(c, 0.0)), 0.0, 1.0);
     }
     // HDR outputs keep highlights above 1.0; SDR clips in linearToSrgb.
     return c;
