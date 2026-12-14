@@ -2129,17 +2129,26 @@ async function gemini(model, body, role = 'text', st = { tried:new Set(), onWait
       if (role === 'tts') $('ttsModel').value = model; else $('aiModel').value = model;
       return res.json();
     }
-    const t = await res.text(); m = t; try { m = JSON.parse(t).error.message; } catch {}
+    const t = await res.text(); m = t; let er = null; try { er = JSON.parse(t).error; m = er.message; } catch {}
+    if (res.status === 429) {
+      const det = (er && er.details) || [], q = det.flatMap(x => x.violations || []).map(v => v.quotaId || '').join(' ');
+      st.daily = /PerDay/i.test(q) || /limit: 0\b/.test(m);
+      const sec = parseFloat((det.find(x => x.retryDelay) || {}).retryDelay) || parseFloat((String(m).match(/retry in ([\d.]+)\s*s/i) || [])[1]) || 20;
+      if (st.daily || st.waited || sec > 65) break;
+      st.waited = true;
+      for (let k = Math.ceil(sec) + 1; k > 0; k--) { st.onWait && st.onWait(`⏳ ใช้โควตาฟรีต่อนาทีเต็ม รออีก ${k} วินาที แล้วจะลองใหม่ให้เอง...`); await wait(1000); }
+      continue;
+    }
     if (![500, 502, 503, 504].includes(res.status) || attempt === 2) break;
     st.onWait && st.onWait(`Gemini ไม่ว่างชั่วคราว (${model}) รอแล้วลองใหม่ครั้งที่ ${attempt + 2}...`);
     await wait(2000 * (attempt + 1));
   }
-  if ([404, 500, 502, 503, 504].includes(res.status)) {
+  if ([404, 429, 500, 502, 503, 504].includes(res.status)) {
     const next = (await modelCandidates(role).catch(() => [])).find(n => !st.tried.has(n));
     if (next) { st.onWait && st.onWait(`สลับไปใช้โมเดลสำรอง ${next}...`); return gemini(next, body, role, st); }
   }
   throw Error(res.status === 400 && /API key/i.test(m) ? 'API Key ไม่ถูกต้อง'
-    : res.status === 429 ? 'ใช้โควตา Gemini เกินแล้ว (Free tier จำกัดจำนวนครั้งต่อนาที/ต่อวัน) รอสักครู่แล้วลองใหม่'
+    : res.status === 429 ? (st.daily ? 'โควตา Gemini ฟรีของวันนี้หมดแล้ว (รีเซ็ตทุกวันประมาณ 15:00 น. เวลาไทย) ลองใหม่หลังเวลานั้น หรือเปิด Billing ใน Google AI Studio' : 'ใช้โควตา Gemini เกินแล้ว (Free tier จำกัดจำนวนครั้งต่อนาที) รอ 1 นาทีแล้วกดลองใหม่')
     : [500, 502, 503, 504].includes(res.status) ? 'Gemini ไม่ว่าง (มีคนใช้เยอะ) ลองใหม่อีกครั้งในอีกสักครู่'
     : res.status === 404 ? `ไม่พบโมเดล ${model} กด "ตรวจหาโมเดลอัตโนมัติ" ในตั้งค่า`
     : `Gemini ตอบกลับ ${res.status}: ${String(m).slice(0, 160)}`);
@@ -2783,7 +2792,7 @@ async function aiImport(raw, force) {
           contents:[{ role:'user', parts:[{ text:importPromptAI(url, local.name, ids) }] }], tools,
           generationConfig:{ temperature:0.2, maxOutputTokens:8192 } }, 'text', { tried:new Set(), onWait:t => importNote(t, null) });
         break;
-      } catch (e) { err = e; if (!/ 400:/.test(e.message)) throw e; }
+      } catch (e) { err = e; if (!/ 400:|โควตา/.test(e.message)) throw e; }
     }
     if (!data) throw err;
     const j = aiJSON(data), o = j.o || {};
@@ -2805,7 +2814,11 @@ async function aiImport(raw, force) {
     const got = [`ชื่อ "${name}"`, feats.length && `จุดเด่น ${feats.length} ข้อ`, sale && `ราคา ${baht(sale)} บาท`, `รีวิว Shopee ${sh.length} · Facebook ${fb.length} · TikTok ${tt.length}`].filter(Boolean);
     importNote(`✅ ได้ข้อมูลแล้ว: ${got.join(' · ')} ตรวจและแก้ในช่องด้านล่างได้${sh.length + fb.length + tt.length ? '' : ' (ไม่เจอรีวิวบนเว็บ วางรีวิวเองได้)'}`, true);
     if ($('autoAll').checked) await autoRun();
-  } catch (e) { importNote('ดึงข้อมูลไม่สำเร็จ: ' + e.message + ' (ยังวางข้อความหน้าสินค้า หรือพิมพ์ชื่อเองได้)', false); }
+  } catch (e) {
+    const keep = !!local.name;
+    if (keep) { $('name').value = local.name; nameError(false); $('cat').value = 'auto'; catAuto(); if (local.plat) setPlat(local.plat); }
+    importNote('ดึงข้อมูลไม่สำเร็จ: ' + e.message + (keep ? ` (ใส่ชื่อ "${local.name}" จากลิงก์ให้แล้ว กด "สร้างคอนเทนต์" ได้เลย หรือวางข้อความหน้าสินค้าแทน)` : ' (ยังวางข้อความหน้าสินค้า หรือพิมพ์ชื่อเองได้)'), false);
+  }
   finally { impBusy = false; btn.disabled = false; }
   return true;
 }
