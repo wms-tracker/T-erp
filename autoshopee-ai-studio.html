@@ -2613,12 +2613,18 @@ const SB_SCHEMA = { type:'OBJECT', properties:{
   scenes:{ type:'ARRAY', items:{ type:'OBJECT', properties:{ name:{ type:'STRING' }, time:{ type:'STRING' }, visual:{ type:'STRING' }, voice:{ type:'STRING' }, subtitle:{ type:'STRING' }, prompt_th:{ type:'STRING' }, prompt:{ type:'STRING' } }, required:['name', 'time', 'visual', 'voice', 'subtitle', 'prompt_th', 'prompt'] } }
 }, required:['insight', 'scenes'] };
 const sbTimes = len => len <= 15 ? ['0-3 วิ', '3-7 วิ', '7-11 วิ', '11-15 วิ'] : ['0-3 วิ', '3-10 วิ', '10-20 วิ', '20-30 วิ'];
+const sbDurs = len => len <= 15 ? [3, 4, 4, 4] : [3, 7, 10, 10];
+const SB_CPS = 8.5; // ตัวอักษรไทยที่พูดได้ต่อวินาที
+const sbTalk = dur => Math.min(dur, 8) - 0.5; // วินาทีที่พูดได้จริงในฉาก
+const sbBudget = dur => Math.floor(sbTalk(dur) * SB_CPS);
+const sbSec = t => String(t || '').replace(/[\s"'“”.,!?…]/g, '').length / SB_CPS;
 const sbLines = id => $(id).value.split(/\n+/).map(x => x.replace(/["“”]/g, "'").replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 12).join(' / ');
 function sbData() {
   const r = current, how = howTo(r.sceneArgs[1], r.extra.usage), len = +$('sbLen').value;
   return { name:r.name || $('name').value.trim(), cat:$('sbCat').value.trim() || TH[r.sceneArgs[0].en][0], details:$('details').value.trim().replace(/\s*\n+\s*/g, ' / '),
     usage:$('usage').value.trim() || (how ? how.move[1].replace(/^ใช้สินค้าตามนี้: /, '') : ''), shape:how && how.shape ? how.shape[0] : '',
-    aud:$('sbAud').value.trim(), shopee:sbLines('sbShopee'), fb:sbLines('sbFb'), tt:sbLines('sbTt'), len, times:sbTimes(len) };
+    aud:$('sbAud').value.trim(), shopee:sbLines('sbShopee'), fb:sbLines('sbFb'), tt:sbLines('sbTt'), len, times:sbTimes(len), durs:sbDurs(len),
+    script:(r.script || []).map(p => p.text.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' ') };
 }
 // คำสั่งตามแม่แบบของผู้ใช้ (Deep Consumer Insight + AI Video Director) เติมข้อมูลสินค้าให้แล้ว
 const SB_TH_HEADS = '[ตัวแบบและการกระทำ] [รายละเอียดสินค้า] [ฉากหลังและแสงเงา] [มุมกล้องและการเคลื่อนไหว] [สไตล์ภาพ] [บทพูดภาษาไทย]';
@@ -2670,6 +2676,16 @@ function sbPrompt(d, json) {
 - ใช้เฉพาะข้อมูลที่ให้มา ห้ามแต่งสรรพคุณ ตัวเลข หรือคำอ้างทางการแพทย์ที่ไม่มีในข้อมูล ไม่ใส่ชื่อผู้รีวิว
 - สินค้าในทุกฉากต้องเป็นชิ้นเดียวกันและเหมือนรูปสินค้าจริงที่แนบ (รูปทรง สี ฉลาก โลโก้) ใน Prompt อังกฤษเขียนว่า "the product exactly as in the reference image" ใน Prompt ไทยเขียนว่า "สินค้าเหมือนในรูปอ้างอิงทุกประการ"${d.usage ? '\n- การใช้งานในทุกฉากต้องตรงกับวิธีใช้ที่ถูกต้องด้านบน' : ''}
 - ทุกฉากเป็นวิดีโอแนวตั้ง 9:16 ภาพสมจริง ฉากเดียวต่อเนื่อง ไม่มีตัวหนังสือในภาพ
+
+# บทพูดต้องตรงกับฉากและไม่ขาดหาย
+${d.script ? `- บทหลักของคลิปนี้: "${d.script.replace(/"/g, "'")}"
+- นำบทหลักมาแบ่งลง 4 ฉาก ปรับถ้อยคำให้ตรงกับภาพของฉากนั้น ใจความสำคัญและจุดขายในบทหลักต้องอยู่ครบ ไม่ตกหล่น ถ้ายาวเกินเวลาให้กระชับคำ ไม่ใช่ตัดใจความทิ้ง
+` : ''}- ภาพกับเสียงต้องไปด้วยกัน: บทพูดของแต่ละฉากพูดถึงสิ่งที่คนดูเห็นในฉากนั้นตอนนั้น (พูดถึงเนื้อสินค้า ภาพต้องเห็นเนื้อสินค้า พูดถึงผลลัพธ์ ภาพต้องเห็นผลลัพธ์) และ visual ต้องเล่าภาพที่ตรงกับบทพูด
+- 4 ฉากเล่าต่อกันเป็นเรื่องเดียว แต่ละฉากจบประโยคในตัว ห้ามตัดประโยคค้างข้ามฉาก
+- ความยาวบทพูด (voice) ต่อฉาก ต้องพูดจบก่อนฉากจบ เพราะ AI สร้างวิดีโอได้ครั้งละไม่เกิน 8 วินาที:
+${d.durs.map((x, i) => `  - ฉากที่ ${i + 1} (${t[i]}): ไม่เกิน ${sbBudget(x)} ตัวอักษร (พูดประมาณ ${sbTalk(x)} วินาที)${x > 8 ? ' ส่วนที่เหลือของฉากเป็นภาพสินค้าไม่มีเสียงพูด' : ''}`).join('\n')}
+- ทุกฉากต้องมีบทพูด ไม่เว้นว่าง ฉากที่ 4 ต้องมีคำชวนซื้อที่ชัดเจน
+- ข้อความใน [บทพูดภาษาไทย] และ [Thai Voiceover] ต้องเหมือน voice ของฉากนั้นทุกตัวอักษร
 ${json ? `
 # Output
 ตอบเป็น JSON ตาม schema เป็นภาษาไทย ยกเว้น prompt:
@@ -2686,11 +2702,30 @@ ${json ? `
 2. ส่วนที่ 2: แผนผังวิดีโอและบทพูดภาษาไทย (ฉากที่ 1-4 พร้อมเวลา ภาพที่เห็น และบทพากย์)
 3. ส่วนที่ 3: ชุดคำสั่งสร้างวิดีโอ AI แยกตามฉากที่ 1-4 ภาษาไทย ${SB_TH_HEADS} และภาษาอังกฤษ ${SB_EN_HEADS} อยู่ในกล่องโค้ดแยกกัน ไม่มีคำอธิบายแทรกในกล่องโค้ด`}`;
 }
+function sbSyncVoice(p, head, voice) {
+  p = String(p || '').trim(); if (!p) return p;
+  const v = '"' + String(voice || '').replace(/\s+/g, ' ').trim().replace(/"/g, "'") + '"', tag = '[' + head + ']';
+  const i = p.indexOf(tag); if (i < 0) return p + '\n' + tag + ' ' + v;
+  let j = p.indexOf('[', i + tag.length); if (j < 0) j = p.length;
+  return (p.slice(0, i) + tag + ' ' + v + ' ' + p.slice(j)).trim();
+}
+function sbCheck(o, d) {
+  const sc = Array.isArray(o && o.scenes) ? o.scenes : [], bad = [];
+  if (sc.length < 4) bad.push(`มีแค่ ${sc.length} ฉาก ต้องมีครบ 4 ฉาก`);
+  sc.slice(0, 4).forEach((s, i) => {
+    const miss = ['name', 'visual', 'voice', 'subtitle', 'prompt_th', 'prompt'].filter(k => !String(s[k] || '').trim());
+    if (miss.length) bad.push(`ฉากที่ ${i + 1} ไม่มี ${miss.join(', ')}`);
+    const over = String(s.voice || '').replace(/[\s"'“”.,!?…]/g, '').length - sbBudget(d.durs[i]);
+    if (over > 3) bad.push(`ฉากที่ ${i + 1} บทพูดยาวเกิน ${over} ตัวอักษร (ไม่เกิน ${sbBudget(d.durs[i])}) ให้กระชับโดยคงใจความ`);
+  });
+  return bad;
+}
 function sbRender(o, d) {
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
   const fmtP = s => clean(s).replace(/\s*(\[[^\]\[]{2,40}\])\s*/g, '\n$1 ').trim();
   const arr = a => (Array.isArray(a) ? a : a ? [a] : []).map(clean).filter(Boolean);
-  const ins = o.insight || {}, scenes = (o.scenes || []).slice(0, 4);
+  const ins = o.insight || {}, scenes = (o.scenes || []).slice(0, 4).map(s => ({ ...s,
+    prompt_th:sbSyncVoice(s.prompt_th, 'บทพูดภาษาไทย', s.voice), prompt:sbSyncVoice(s.prompt, 'Thai Voiceover', s.voice) }));
   if (scenes.length < 4 || scenes.some(s => !clean(s.prompt) && !clean(s.prompt_th))) throw Error('AI ตอบกลับไม่ครบ 4 ฉาก ลองกดใหม่อีกครั้ง');
   const list = (title, a, cls = '') => { const box = el('div', cls); box.append(el('p', 'text-sm font-bold text-stone-900', title)); const ul = el('ul', 'mt-1 list-disc space-y-0.5 pl-5 text-sm text-stone-800'); arr(a).forEach(x => ul.append(el('li', '', x))); box.append(ul); return box; };
   const fact = (k, v) => { const p = el('p', 'text-sm text-stone-800'); p.append(el('b', 'text-stone-900', k + ': '), document.createTextNode(clean(v))); return p; };
@@ -2714,7 +2749,9 @@ function sbRender(o, d) {
   scenes.forEach((s, i) => {
     const tr = el('tr', 'align-top');
     tr.append(el('td', 'border border-stone-200 px-2 py-1.5 font-semibold text-stone-900', `${i + 1}. ${clean(s.name)}\n${clean(s.time) || d.times[i]}`), el('td', 'border border-stone-200 px-2 py-1.5 text-stone-800', clean(s.visual)),
-      el('td', 'border border-stone-200 px-2 py-1.5 text-stone-800', clean(s.voice)), el('td', 'border border-stone-200 px-2 py-1.5 text-stone-800', clean(s.subtitle)));
+      (() => { const td = el('td', 'border border-stone-200 px-2 py-1.5 text-stone-800', clean(s.voice)), sec = sbSec(s.voice), lim = sbTalk(d.durs[i]);
+        td.append(el('span', 'mt-1 block text-xs font-semibold ' + (sec > lim + 0.4 ? 'text-red-700' : 'text-green-800'), sec > lim + 0.4 ? `⚠️ พูดราว ${sec.toFixed(1)} วิ อาจถูกตัดท้าย (พูดได้ ${lim} วิ)` : `✓ พูดราว ${sec.toFixed(1)} วิ จบทันในฉาก`)); return td; })(),
+      el('td', 'border border-stone-200 px-2 py-1.5 text-stone-800', clean(s.subtitle)));
     tr.firstChild.style.whiteSpace = 'pre-line'; table.append(tr);
   });
   wrap.append(table); board.append(wrap);
@@ -2768,6 +2805,18 @@ async function sbRun() {
       generationConfig:{ temperature:0.9, maxOutputTokens:16384, responseMimeType:'application/json', responseSchema:SB_SCHEMA } }, 'text', { tried:new Set(), onWait:t => msg('sbNote', t, null) });
     const j = aiJSON(data);
     if (!j.o) throw Error(aiWhy(j.finish) + ' ลองกดใหม่อีกครั้ง' + (j.finish && j.finish !== 'STOP' ? ` (${j.finish})` : ''));
+    const bad = sbCheck({ scenes:aiPick(j.o, ['scenes', 'Scenes', 'storyboard']) || [] }, d);
+    if (bad.length) {
+      msg('sbNote', 'ตรวจแล้วบางฉากยังไม่ครบหรือบทยาวเกินเวลา กำลังให้ AI แก้ให้...', null);
+      try {
+        const fix = await gemini($('aiModel').value.trim() || 'gemini-3.8-flash', {
+          contents:[{ role:'user', parts:[{ text:sbPrompt(d, true) }] }, { role:'model', parts:[{ text:JSON.stringify(j.o) }] },
+            { role:'user', parts:[{ text:'แก้ JSON ข้างบนตามรายการนี้ แล้วส่ง JSON ฉบับเต็มกลับมา (ทุกฉาก ทุกช่อง) คงส่วนที่ดีอยู่แล้วไว้:\n- ' + bad.join('\n- ') + '\n- [บทพูดภาษาไทย] และ [Thai Voiceover] ต้องตรงกับ voice ของฉากนั้น' }] }],
+          generationConfig:{ temperature:0.4, maxOutputTokens:16384, responseMimeType:'application/json', responseSchema:SB_SCHEMA } }, 'text', { tried:new Set(), onWait:t => msg('sbNote', t, null) });
+        const k = aiJSON(fix);
+        if (k.o && sbCheck({ scenes:aiPick(k.o, ['scenes', 'Scenes', 'storyboard']) || [] }, d).length < bad.length) j.o = k.o;
+      } catch {}
+    }
     sbRender({ insight:aiPick(j.o, ['insight', 'Insight']) || {}, scenes:aiPick(j.o, ['scenes', 'Scenes', 'storyboard']) || [] }, d);
     msg('sbNote', 'ได้ Storyboard แล้ว คัดลอก Prompt ทีละฉากไปวางใน Kling / Runway / Veo พร้อมแนบรูปสินค้าจริง', true);
     return true;
