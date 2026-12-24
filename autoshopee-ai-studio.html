@@ -3325,13 +3325,41 @@ const SB_SCHEMA = { type:'OBJECT', properties:{
   director:{ type:'OBJECT', properties:{ story:{ type:'STRING' }, look:{ type:'STRING' }, pace:{ type:'STRING' }, sfx:{ type:'STRING' }, bgm:{ type:'STRING' } }, required:['story', 'look', 'pace', 'sfx', 'bgm'] },
   lock:{ type:'OBJECT', properties:{ th:{ type:'STRING' }, en:{ type:'STRING' }, still:{ type:'STRING' }, product_th:{ type:'STRING' }, product_en:{ type:'STRING' }, spec:brObj({ ratio:S, color:S, parts:S, touch:S }) }, required:['th', 'en', 'still', 'product_th', 'product_en', 'spec'] },
   hooks:brObj({ tiktok:brObj({ voice:S, text:S }), shopee:brObj({ voice:S, text:S }), facebook:brObj({ voice:S, text:S }) }),
-  scenes:{ type:'ARRAY', items:{ type:'OBJECT', properties:{ text_pos:{ type:'STRING', enum:['upper', 'center', 'lower'] }, name:{ type:'STRING' }, time:{ type:'STRING' }, insight:{ type:'STRING' }, visual:{ type:'STRING' }, acting:{ type:'STRING' }, sfx:{ type:'STRING' }, transition:{ type:'STRING' }, voice:{ type:'STRING' }, subtitle:{ type:'STRING' }, prompt_th:{ type:'STRING' }, prompt:{ type:'STRING' }, i2v:{ type:'STRING' }, mix:{ type:'STRING', enum:['ai', 'hybrid', 'real'] }, mix_note:{ type:'STRING' } }, required:['name', 'time', 'insight', 'visual', 'acting', 'sfx', 'transition', 'voice', 'subtitle', 'text_pos', 'prompt_th', 'prompt', 'i2v', 'mix', 'mix_note'] } }
+  scenes:{ type:'ARRAY', items:{ type:'OBJECT', properties:{ zone:{ type:'STRING' }, action:{ type:'STRING' }, still:{ type:'STRING' }, text_pos:{ type:'STRING', enum:['upper', 'center', 'lower'] }, name:{ type:'STRING' }, time:{ type:'STRING' }, insight:{ type:'STRING' }, visual:{ type:'STRING' }, acting:{ type:'STRING' }, sfx:{ type:'STRING' }, transition:{ type:'STRING' }, voice:{ type:'STRING' }, subtitle:{ type:'STRING' }, prompt_th:{ type:'STRING' }, prompt:{ type:'STRING' }, i2v:{ type:'STRING' }, mix:{ type:'STRING', enum:['ai', 'hybrid', 'real'] }, mix_note:{ type:'STRING' } }, required:['zone', 'action', 'still', 'name', 'time', 'insight', 'visual', 'acting', 'sfx', 'transition', 'voice', 'subtitle', 'text_pos', 'prompt_th', 'prompt', 'i2v', 'mix', 'mix_note'] } }
 }, required:['insight', 'director', 'lock', 'hooks', 'scenes'] };
 const SB_HOOKS = [['tiktok', 'TikTok'], ['shopee', 'Shopee Video'], ['facebook', 'Facebook Reels']];
 const SB_POS = { upper:'ช่วงบนของพื้นที่ปลอดภัย', center:'กลางจอ', lower:'ใต้กลางจอ เหนือแคปชัน' };
 // ข้อห้ามที่แอปใส่ท้าย Prompt ทุกฉากเอง กัน AI วาดซับหรือแต่งตัวหนังสือบนฉลาก
 const SB_NO = { th:'ไม่มีซับไตเติล ข้อความ หรือลายน้ำบนภาพ ห้ามแต่งหรือวาดตัวหนังสือบนฉลากขึ้นใหม่ ให้ฉลากเหมือนรูปอ้างอิง อยู่นิ่งและไม่ซูมชิดจนต้องอ่านตัวหนังสือ',
   en:'No subtitles, captions, on-screen text or watermarks. Do not invent or redraw any label text; keep the label exactly as in the reference image, steady, never in extreme close-up.' };
+// แผนช็อต: 4 ฉากคนละระยะ คนละมุม กดสร้างใหม่แต่ละครั้งใช้คนละแผน [ไทย, อังกฤษ]
+const SB_PLANS = [
+  [['ใบหน้าระยะใกล้ ระดับสายตา คนเด่น สินค้ายังไม่เด่น', 'Close-up of the face, eye level, the person dominates the frame, the product is not the focus yet'],
+    ['มือกับสินค้า มุมก้มลงจากด้านบน ไม่เห็นหน้า', 'Hands and product only, high angle looking down, no face visible'],
+    ['ครึ่งตัว มุมเฉียงด้านข้าง 45 องศา เห็นคนกับผลลัพธ์', 'Medium waist-up shot from a 45-degree side angle, the person and the result visible'],
+    ['สินค้าเด่นด้านหน้า มุมต่ำเล็กน้อย คนเบลออยู่ด้านหลัง', 'Product hero shot in the foreground, slightly low angle, the person softly blurred behind']],
+  [['มองข้ามไหล่ เห็นปัญหาตรงหน้าตัวละคร', 'Over-the-shoulder shot showing the problem in front of the person'],
+    ['ครึ่งตัว หน้าตรง ระดับสายตา กำลังสาธิตการใช้', 'Medium front shot, eye level, demonstrating the product in use'],
+    ['ภาพใกล้ที่ผลลัพธ์หรือเนื้อสัมผัส แสงเฉียงจากด้านข้าง ไม่เห็นหน้า', 'Close detail of the result or texture, raking side light, no face visible'],
+    ['ภาพกว้างเต็มตัว เห็นสถานที่ คนถือสินค้า', 'Wide full-body shot showing the place, the person holding the product']],
+  [['ภาพกว้าง เห็นคนและสถานการณ์ทั้งหมด', 'Wide shot showing the person and the whole situation'],
+    ['มุมมองบุคคลที่หนึ่ง เห็นมือตัวเองใช้สินค้า', 'First-person point of view, own hands using the product'],
+    ['ใบหน้าระยะใกล้ มุมสามในสี่ เห็นปฏิกิริยา', 'Close-up reaction of the face, three-quarter angle'],
+    ['ครึ่งตัว หน้าตรง ยื่นสินค้าระดับอกมาทางกล้อง', 'Medium front shot, the product held out at chest level toward the camera']]];
+let sbTurn = 0;
+const sbPlan = d => d.plan || SB_PLANS[0];
+const sbSect = (p, head) => { p = String(p || ''); const i = p.indexOf(`[${head}]`); return i < 0 ? '' : p.slice(i + head.length + 2).split('[')[0]; };
+// คู่ฉากที่ภาพซ้ำกัน: ภาพที่เห็น การกระทำ หรือจุดในสถานที่แทบเหมือนกัน
+function sbTwins(sc) {
+  const out = [], a = sc.slice(0, 4);
+  for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) {
+    const why = [], like = (k, n, max) => { if (a[i][k] && a[j][k] && hearLike(a[i][k], a[j][k]) > max) why.push(n); };
+    like('visual', 'ภาพที่เห็น', 0.7); like('action', 'การกระทำ', 0.75); like('zone', 'จุดในสถานที่', 0.85); like('still', 'เฟรมแรก', 0.75);
+    if (hearLike(sbSect(a[i].prompt, 'Subject & Action'), sbSect(a[j].prompt, 'Subject & Action')) > 0.8) why.push('การกระทำใน Prompt');
+    if (why.length) out.push([i + 1, j + 1, why]);
+  }
+  return out;
+}
 // ช็อตนี้ให้ AI ทำทั้งหมด หรือควรใช้รูปสินค้าจริงช่วย
 const SB_MIX = { ai:'🟢 ใช้ AI ได้ทั้งช็อต', hybrid:'🟡 Hybrid: แปะรูปสินค้าจริงทับ', real:'🔴 ใช้ภาพถ่ายสินค้าจริง' };
 const SB_WARP = /\b(?:morph|styli[sz]|exaggerat|reimagin|transform)\w*/i;
@@ -3391,18 +3419,24 @@ ${brText(d.name)}${ppText(d.name)}# ขั้นตอนการวิเค�
 
 ## ขั้นตอนที่ 3: โครงสร้างวิดีโอขายดี ${d.len} วินาที 4 ฉาก (สะดุดตา → เข้าใจ → เชื่อมั่น → อยากซื้อ)
 - ฉากที่ 1: ฉากหยุดนิ้ว (The Hook | ${t[0]}) ดึง Pain Point จากรีวิว Facebook เปิดด้วยปัญหาหรือความกังวลที่คนดูเจอจริง ขยี้ให้เข้ากับโทนอารมณ์ที่เลือก
-- ฉากที่ 2: ฉากสาธิตและโชว์จุดเด่น (Product in Action | ${t[1]}) ดึงจุดว้าวจากรีวิว TikTok โชว์เนื้อสัมผัสและการใช้งานจริง ต่อจากฉากแรกแบบ Match Cut
+- ฉากที่ 2: ฉากสาธิตและโชว์จุดเด่น (Product in Action | ${t[1]}) ดึงจุดว้าวจากรีวิว TikTok โชว์เนื้อสัมผัสและการใช้งานจริง ตัดจากฉากแรกไปเป็นภาพใหม่ที่คนดูยังไม่เห็น
 - ฉากที่ 3: ฉากพิสูจน์ผลลัพธ์จากรีวิวจริง (Social Proof & Result | ${t[2]}) ดึงความคุ้มค่าและผลลัพธ์จริงจากรีวิว Shopee สื่อว่าเวลาผ่านไปและมีการเปลี่ยนแปลงที่ดีขึ้น คลี่คลายอารมณ์เรื่องเป็น "${d.mood[3]}"
-- ฉากที่ 4: ฉากปิดการขาย (Call to Action | ${t[3]}) ภาพรวมสินค้าสวยงามน่าเชื่อถือในมุมเดิม พร้อมกระตุ้นให้กดสั่งซื้อ
+- ฉากที่ 4: ฉากปิดการขาย (Call to Action | ${t[3]}) ภาพรวมสินค้าสวยงามน่าเชื่อถือในมุมใหม่ที่ไม่ซ้ำ 3 ฉากแรก พร้อมกระตุ้นให้กดสั่งซื้อ
 
 # กฎการกำกับตามอารมณ์: ${d.mood[0]}
 - ${d.mood[1]}
 - ใช้โทนนี้ให้เห็นชัดทั้งในการแสดง มุมกล้อง แสง จังหวะตัดต่อ บทพูด และเสียงประกอบ ของทุกฉาก
 
+# แผนช็อต: 4 ฉากต้องเป็นภาพที่ต่างกันชัดเจน (สำคัญมาก)
+${sbPlan(d).map((x, i) => `- ฉากที่ ${i + 1}: ${x[0]}`).join('\n')}
+- ใช้ระยะภาพและมุมกล้องตามนี้ ปรับเนื้อหาให้เข้ากับสินค้า ถ้าสินค้าไม่เกี่ยวกับใบหน้าหรือร่างกาย ให้คงระยะและมุมไว้แต่เปลี่ยนสิ่งที่ถ่าย
+- แต่ละฉากต้องมีการกระทำหลักคนละอย่าง (action) และอยู่คนละจุดของสถานที่ (zone) เช่น หน้ากระจก, โต๊ะ, ริมหน้าต่าง, ชั้นวาง ห้ามใช้ท่าถือสินค้าหันหากล้องแล้วยิ้มเกิน 1 ฉาก
+- ปิดเสียงดูแล้วคนดูต้องแยกออกทันทีว่าเป็นคนละฉาก และเดาได้ว่าเรื่องเดินหน้าไปอย่างไร
+${d.prev ? `- รอบก่อนใช้ภาพเหล่านี้ไปแล้ว ห้ามทำซ้ำ: ${d.prev}\n` : ''}
 # กฎเหล็กความต่อเนื่อง (Continuity Rules)
-1. ตัวละคร สถานที่ และบรรจุภัณฑ์เดียว: คนเดิม อายุ ทรงผม เสื้อผ้า สถานที่ และสินค้าชิ้นเดียวกันทั้ง 4 ฉาก ส่วนแสงเปลี่ยนได้ทีละน้อยตามอารมณ์เรื่อง แต่ทิศทางแสงต้องเหมือนเดิม สื่อเวลาที่ผ่านไปด้วยสีหน้า ปริมาณสินค้าที่ใช้ไป หรือของรอบตัว
-2. การเชื่อมฉาก: ฉากที่ 1-3 ระบุว่าภาพสุดท้ายจบอย่างไรและฉากถัดไปเริ่มต่ออย่างไร (เช่น เอื้อมมือหยิบสินค้า, แพนกล้องตามวัตถุ, มุมเดิมแต่เวลาเปลี่ยน) ภาพแรกของฉากถัดไปต้องรับกับภาพสุดท้ายของฉากก่อนหน้า และใส่ท่าเริ่มกับท่าจบนี้ใน Prompt ของฉากนั้นด้วย ฉากที่ 4 ระบุภาพปิดท้าย
-3. AI สร้างแต่ละฉากแยกกันและจำฉากก่อนไม่ได้ Prompt ทุกฉากจึงต้องบรรยายคน เสื้อผ้า สถานที่ และบรรจุภัณฑ์ซ้ำด้วยคำเดิมในหัวข้อ [ความต่อเนื่อง] / [Continuity] ห้ามเขียนว่า "คนเดิม" หรือ "same as before" ลอยๆ
+1. สิ่งที่เหมือนกันทุกฉากมีแค่ คน (อายุ ทรงผม เสื้อผ้า) สินค้าชิ้นเดียวกัน และบ้านหรือสถานที่หลักโทนสีเดียวกัน ส่วนจุดที่อยู่ ท่าทาง ระยะภาพ และมุมกล้องต้องเปลี่ยนทุกฉาก แสงเปลี่ยนได้ทีละน้อยตามอารมณ์เรื่อง แต่ทิศทางแสงต้องเหมือนเดิม สื่อเวลาที่ผ่านไปด้วยสีหน้า ปริมาณสินค้าที่ใช้ไป หรือของรอบตัว
+2. การเชื่อมฉาก: ฉากที่ 1-3 ระบุว่าภาพสุดท้ายจบอย่างไรและฉากถัดไปเริ่มต่ออย่างไร (เช่น เอื้อมมือออกนอกเฟรมแล้วตัดไปที่มือหยิบสินค้าในมุมใหม่, มองไปทางหน้าต่างแล้วตัดไปริมหน้าต่าง) เชื่อมด้วยการกระทำหรือทิศทางการมอง ห้ามเชื่อมด้วยการใช้มุมเดิมหรือเฟรมเดิมซ้ำ ฉากที่ 4 ระบุภาพปิดท้าย
+3. AI สร้างแต่ละฉากแยกกันและจำฉากก่อนไม่ได้ Prompt ทุกฉากจึงต้องบรรยายคน เสื้อผ้า สถานที่หลัก และบรรจุภัณฑ์ซ้ำด้วยคำเดิมเฉพาะในหัวข้อ [ความต่อเนื่อง] / [Continuity] ห้ามเขียนว่า "คนเดิม" หรือ "same as before" ลอยๆ
 4. อารมณ์ไล่ต่อกัน: ${d.mood[2]}
 
 ## ขั้นตอนที่ 4: ชุดคำสั่งวิดีโอ AI ทุกฉากขึ้นต้นด้วยข้อความล็อกความต่อเนื่อง แล้วมีครบ 7 องค์ประกอบ
@@ -3466,8 +3500,10 @@ ${json ? `
 - insight.shopee / insight.facebook / insight.tiktok = อินไซต์จากแต่ละแพลตฟอร์ม 1-3 ข้อ
 - insight.mood = โทนและอารมณ์, insight.angle = มุมที่ควรชูในวิดีโอ 1 ประโยค
 - director.story = แกนเรื่อง, director.look = โทนแสงและสี, director.pace = จังหวะการตัดต่อ, director.sfx = ซาวด์เอฟเฟกต์หลัก, director.bgm = แนวเพลงประกอบ เครื่องดนตรี และจังหวะ (บอกเป็นแนวเพลง ห้ามระบุชื่อเพลงหรือศิลปิน)
-- lock.th = ข้อความล็อกคน อายุ ทรงผม เสื้อผ้า สถานที่ และบรรจุภัณฑ์ ที่ใช้เหมือนกันทั้ง 4 ฉาก, lock.en = ฉบับภาษาอังกฤษที่ตรงกัน (ห้ามใช้วงเล็บเหลี่ยมในสองช่องนี้)
-- lock.still = Prompt ภาษาอังกฤษสำหรับสร้างภาพนิ่งตั้งต้น 9:16 ที่เห็นหน้าตัวแบบ ชุด สถานที่ และสินค้าชัดเจน เพื่อนำไปทำ Image-to-Video
+- lock.th = ข้อความล็อกคน อายุ ทรงผม เสื้อผ้า สถานที่หลักโดยรวม และบรรจุภัณฑ์ ที่ใช้เหมือนกันทั้ง 4 ฉาก ห้ามใส่ท่าทาง การกระทำ มุมกล้อง หรือจุดที่ยืน, lock.en = ฉบับภาษาอังกฤษที่ตรงกัน (ห้ามใช้วงเล็บเหลี่ยมในสองช่องนี้)
+- lock.still = Prompt ภาษาอังกฤษสำหรับสร้างภาพอ้างอิง 9:16 ที่เห็นหน้าตัวแบบ ชุด และสินค้าชัดเจน ใช้คุมให้เป็นคนเดียวกันทุกฉาก
+- scenes[].zone = จุดในสถานที่ของฉากนั้น, scenes[].action = การกระทำหลักหนึ่งอย่างของฉากนั้น ทั้งสองช่องห้ามซ้ำกันระหว่างฉาก
+- scenes[].still = ภาษาอังกฤษ 20-45 คำ บรรยายเฟรมแรกของฉากนั้น: ท่าทาง จุดที่อยู่ ของรอบตัว และตำแหน่งสินค้า ต้องต่างจากฉากอื่นชัดเจน
 - lock.product_th = หน้าตาสินค้า 1 ประโยค (ชนิด จำนวนชิ้น รูปทรง สีแต่ละส่วน วัสดุ ตำแหน่งฉลาก) ตามลำดับความเชื่อถือด้านบน, lock.product_en = คำแปลอังกฤษที่ตรงกัน เป็นวลีคำนาม
 - lock.spec = จุดห้ามเพี้ยนของสินค้าชิ้นนี้ ภาษาไทย ข้อละ 1 ประโยค: ratio = รูปทรงและสัดส่วน, color = สีแต่ละส่วน, parts = ฝา ข้อต่อ หรือชิ้นส่วน, touch = จุดที่มือจับได้โดยไม่บังทรงและฉลาก ข้อไหนไม่มีข้อมูลให้บอกว่าต้องดูจากรูปจริง
 - scenes[].i2v = คำสั่งภาษาอังกฤษสั้น ไม่เกิน 45 คำ สำหรับทำภาพนิ่งให้ขยับ บอกแค่การเคลื่อนไหวเล็กๆ หนึ่งอย่าง สีหน้า แสง และกล้องที่เบา ไม่บรรยายหน้าตาสินค้าซ้ำ และไม่ใส่บทพูด
@@ -3483,7 +3519,7 @@ ${json ? `
    ต่อด้วย Director's Note: แกนเรื่อง โทนแสงและสี จังหวะการตัดต่อ ซาวด์เอฟเฟกต์ และแนวเพลงประกอบ (ไม่ระบุชื่อเพลงหรือศิลปิน)
 2. ส่วนที่ 2: 3 Hook แยกตามแพลตฟอร์ม แล้วตามด้วยแผนผังวิดีโอและบทพูดภาษาไทย พร้อมตำแหน่งข้อความบนจอที่อยู่ใน Safe Zone (ฉากที่ 1-4 พร้อมเวลา อินไซต์รีวิวที่ใช้ ภาพและมุมกล้อง การแสดง เสียงประกอบ การเชื่อมไปฉากถัดไป บทพากย์ และซับไตเติล)
 3. ส่วนที่ 3: ชุดคำสั่งสร้างวิดีโอ AI แยกตามฉากที่ 1-4 ภาษาไทย ${SB_TH_HEADS} และภาษาอังกฤษ ${SB_EN_HEADS} อยู่ในกล่องโค้ดแยกกัน ไม่มีคำอธิบายแทรกในกล่องโค้ด
-4. ส่วนที่ 4: ล็อกสินค้าไม่ให้เพี้ยน ได้แก่ Lock Spec ภาษาไทย (สัดส่วน, สี, ฝา/ข้อต่อ, จุดสัมผัสกับมือ), Prompt ภาษาอังกฤษสำหรับสร้างภาพนิ่งตั้งต้น, Prompt Image-to-Video ภาษาอังกฤษแบบสั้นของแต่ละฉากที่ลงท้ายด้วยข้อความ [Product Lock] และบอกว่าช็อตไหนควรใช้ Hybrid แปะรูปสินค้าจริงทับ
+4. ส่วนที่ 4: ล็อกสินค้าไม่ให้เพี้ยน ได้แก่ Lock Spec ภาษาไทย (สัดส่วน, สี, ฝา/ข้อต่อ, จุดสัมผัสกับมือ), Prompt ภาษาอังกฤษสำหรับสร้างภาพนิ่งเฟรมแรกแยกของแต่ละฉาก (4 ภาพที่ต่างกัน), Prompt Image-to-Video ภาษาอังกฤษแบบสั้นของแต่ละฉากที่ลงท้ายด้วยข้อความ [Product Lock] และบอกว่าช็อตไหนควรใช้ Hybrid แปะรูปสินค้าจริงทับ
 5. ส่วนที่ 5: JSON ที่ถูกต้องในกล่องโค้ดเดียว เฉพาะ Prompt อังกฤษ 4 ฉาก รูปแบบ {"aspect_ratio":"9:16","scenes":[{"scene":1,"duration":${d.durs[0]},"prompt":"..."}]} โดย duration ของ 4 ฉากคือ ${d.durs.join(', ')} วินาที และ prompt ต้องเหมือนส่วนที่ 3`}`;
 }
 function sbSyncVoice(p, head, voice) {
@@ -3536,8 +3572,9 @@ function sbCheck(o, d) {
     if (no.length) bad.push(`Hook ของ ${n} มีคำต้องห้าม: ${no.join(', ')}`);
   });
   if (sc.length < 4) bad.push(`มีแค่ ${sc.length} ฉาก ต้องมีครบ 4 ฉาก`);
+  sbTwins(sc).forEach(([a, b, why]) => bad.push(`ฉากที่ ${a} กับ ${b} ซ้ำกัน (${why.join(', ')}) เขียน visual, zone, action, still, prompt_th, prompt และ i2v ของฉากที่ ${b} ใหม่ให้ต่างชัดเจน ใช้ภาพแบบ "${sbPlan(d)[b - 1][0]}" คงบทพูดเดิม`));
   sc.slice(0, 4).forEach((s, i) => {
-    const miss = ['name', 'visual', 'voice', 'subtitle', 'prompt_th', 'prompt', 'i2v', 'mix'].filter(k => !String(s[k] || '').trim());
+    const miss = ['zone', 'action', 'still', 'name', 'visual', 'voice', 'subtitle', 'prompt_th', 'prompt', 'i2v', 'mix'].filter(k => !String(s[k] || '').trim());
     if (i < 3 && !String(s.transition || '').trim()) miss.push('transition');
     if (miss.length) bad.push(`ฉากที่ ${i + 1} ไม่มี ${miss.join(', ')}`);
     const no = brAvoid(d.name).filter(w => `${s.voice || ''} ${s.subtitle || ''}`.includes(w));
@@ -3571,6 +3608,10 @@ function sbRender(o, d) {
     i2v:clean(s.i2v) ? `Animate the attached image as the first frame. ${clean(s.i2v).replace(/[.\s]*$/, '')}. ${hold.en} ${sbMute ? SB_HUSH.en : `Thai voiceover: "${clean(s.voice).replace(/"/g, "'")}"`} ${SB_NO.en}` : '' })).map((s, i) => { if (sbMute) return { ...s, prompt_th:sbHush(s.prompt_th, true), prompt:sbHush(s.prompt), i2v:sbLook(s.i2v) };
     const k = sbTalkLock(clean(s.voice), d.durs[i]); return { ...s, prompt_th:sbTail(s.prompt_th, 'เสียงพูด', k.th), prompt:sbTail(s.prompt, 'Audio', k.en), i2v:s.i2v && `${s.i2v} ${k.en}` }; });
   if (scenes.length < 4 || scenes.some(s => !clean(s.prompt) && !clean(s.prompt_th))) throw Error('AI ตอบกลับไม่ครบ 4 ฉาก ลองกดใหม่อีกครั้ง');
+  // ระยะภาพและมุมของแต่ละฉากขึ้นต้น Prompt เสมอ และแต่ละฉากมีภาพนิ่งเฟรมแรกของตัวเอง
+  scenes.forEach((s, i) => { const x = sbPlan(d)[i]; s.shot = x[0];
+    s.prompt_th = sbSyncLock(s.prompt_th, 'ช็อตของฉากนี้', `${x[0]}${clean(s.zone) ? ` ที่${clean(s.zone).replace(/^ที่/, '')}` : ''}`); s.prompt = sbSyncLock(s.prompt, 'Shot', x[1]);
+    s.frame = clean(s.still) ? `Vertical 9:16 photorealistic photo. ${x[1]}. ${clean(s.still).replace(/[.\s]*$/, '')}. ${clean(lock.en).replace(/[.\s]*$/, '')}. Use the attached reference photos only for the person and the product, not for the pose, framing or background. ${hold.en} ${SB_NO.en}` : ''; });
   const list = (title, a, cls = '') => { const box = el('div', cls); box.append(el('p', 'text-sm font-bold text-stone-900', title)); const ul = el('ul', 'mt-1 list-disc space-y-0.5 pl-5 text-sm text-stone-800'); arr(a).forEach(x => ul.append(el('li', '', x))); box.append(ul); return box; };
   const fact = (k, v) => { const p = el('p', 'text-sm text-stone-800'); p.append(el('b', 'text-stone-900', k + ': '), document.createTextNode(clean(v))); return p; };
   // ส่วนที่ 1
@@ -3606,7 +3647,7 @@ function sbRender(o, d) {
   table.append(head);
   scenes.forEach((s, i) => {
     const tr = el('tr', 'align-top');
-    tr.append(el('td', 'border border-stone-200 px-2 py-1.5 font-semibold text-stone-900', `${i + 1}. ${clean(s.name)}\n${clean(s.time) || d.times[i]}`), (() => { const td = el('td', 'border border-stone-200 px-2 py-1.5 text-stone-800', clean(s.visual));
+    tr.append(el('td', 'border border-stone-200 px-2 py-1.5 font-semibold text-stone-900', `${i + 1}. ${clean(s.name)}\n${clean(s.time) || d.times[i]}`), (() => { const td = el('td', 'border border-stone-200 px-2 py-1.5 text-stone-800', clean(s.visual)); td.prepend(el('span', 'mb-1 block text-xs font-semibold text-orange-900', '🎥 ' + s.shot + (clean(s.zone) ? ' · 📍 ' + clean(s.zone) : '')));
       if (clean(s.acting)) td.append(el('span', 'mt-1 block text-xs text-stone-700', '🎭 การแสดง: ' + clean(s.acting)));
       if (clean(s.sfx)) td.append(el('span', 'mt-1 block text-xs text-stone-700', '🔊 เสียงประกอบ: ' + clean(s.sfx)));
       if (clean(s.receipt)) td.append(el('span', 'mt-1 block text-xs font-semibold text-orange-900', '🧾 แทรกหลักฐานถ่ายจริง: ' + clean(s.receipt)));
@@ -3674,19 +3715,19 @@ function sbRender(o, d) {
     tipBox.append(box);
   }
   const ol = el('ol', 'mt-2 list-decimal space-y-1 pl-5 text-sm text-stone-800');
-  ['สร้างภาพนิ่งตั้งต้น 1 ภาพก่อน โดยแนบรูปสินค้าจริงและใช้ Prompt ด้านล่าง เลือกภาพที่หน้าคนและฉลากสินค้าถูกต้องที่สุด',
-    'ใช้ภาพนั้นเป็นภาพเริ่มต้น (Image-to-Video) ของฉากที่ 1 แล้ววาง Prompt แบบ "🔒 สั้น สำหรับภาพนิ่ง" ของฉากที่ 1',
-    'ฉากที่ 2-4 ใช้ภาพสุดท้ายของคลิปก่อนหน้า หรือภาพนิ่งชุดเดิม เป็นภาพเริ่มต้น จะได้คนเดิม ชุดเดิม และต่อกันลื่น',
+  ['สร้างภาพอ้างอิง 1 ภาพก่อน โดยแนบรูปสินค้าจริงและใช้ Prompt "ภาพอ้างอิง" ด้านล่าง เลือกภาพที่หน้าคนและฉลากสินค้าถูกต้องที่สุด',
+    'สร้างภาพเฟรมแรกของแต่ละฉากแยกกัน 4 ภาพ แนบภาพอ้างอิงกับรูปสินค้าจริง แล้วใช้ Prompt "เฟรมแรก" ของฉากนั้น จะได้คนเดิมแต่คนละท่า คนละมุม',
+    'ใช้เฟรมแรกของฉากไหน คู่กับ Prompt แบบ "🔒 สั้น สำหรับภาพนิ่ง" ของฉากนั้น อย่าใช้ภาพเดียวเริ่มทุกฉาก คลิปจะออกมาซ้ำกัน',
     'ถ้าตัวหนังสือบนฉลากเพี้ยน ให้แทรกภาพถ่ายสินค้าจริงช่วงที่ต้องเห็นฉลากชัด อย่าให้ AI สร้างช็อตซูมฉลาก',
     'ตอนโพสต์ เปิดป้าย "เนื้อหาที่สร้างด้วย AI" และป้ายเนื้อหาโปรโมต/Affiliate ตามที่แอปกำหนด',
     'ถ้าสินค้าเพี้ยน ให้ลดการเคลื่อนไหวของมือและกล้อง แล้วสร้างฉากนั้นใหม่ ไม่ต้องทำใหม่ทั้งหมด'].forEach(x => ol.append(el('li', '', x)));
   tipBox.append(ol);
-  if (clean(lock.still)) {
-    const row = el('div', 'mb-1 mt-3 flex items-center justify-between gap-2'), b = el('button', 'btn-line', 'คัดลอก'); b.type = 'button';
-    b.addEventListener('click', () => copy(clean(lock.still), 'คัดลอก Prompt ภาพนิ่งแล้ว'));
-    row.append(el('p', 'text-sm font-bold text-stone-900', 'Prompt ภาพนิ่งตั้งต้น'), b);
-    tipBox.append(row, el('pre', 'whitespace-pre-wrap break-words rounded-lg bg-stone-900 p-3 text-xs leading-relaxed text-stone-100', clean(lock.still)));
-  }
+  [['Prompt ภาพอ้างอิง (คนและสินค้า)', clean(lock.still)], ...scenes.map((s, i) => [`Prompt เฟรมแรก ฉากที่ ${i + 1}`, s.frame])].filter(x => x[1]).forEach(([n, t]) => {
+    const row = el('div', 'mb-1 mt-3 flex items-center justify-between gap-2'), b = el('button', 'btn-line shrink-0 whitespace-nowrap', 'คัดลอก'); b.type = 'button'; b.setAttribute('aria-label', 'คัดลอก ' + n);
+    b.addEventListener('click', () => copy(t, `คัดลอก ${n} แล้ว`));
+    row.append(el('p', 'text-sm font-bold text-stone-900', n), b);
+    tipBox.append(row, el('pre', 'whitespace-pre-wrap break-words rounded-lg bg-stone-900 p-3 text-xs leading-relaxed text-stone-100', t));
+  });
   // ส่วนที่ 5: แอปประกอบ JSON เองจาก Prompt ที่แสดงอยู่ จึงถูกรูปแบบและตรงกับส่วนที่ 3 เสมอ
   const json = JSON.stringify({ aspect_ratio:'9:16', scenes:scenes.map((s, i) => ({ scene:i + 1, duration:d.durs[i], prompt:fmtP(s.prompt || s.prompt_th) })) }, null, 2);
   SBL.json = JSON.parse(json);
@@ -3711,7 +3752,8 @@ $('sbCopy').addEventListener('click', () => { if (!current) return; copy(sbPromp
 async function sbRun() {
   if (!current) return;
   if (ph.job) { msg('sbNote', 'รอ AI อ่านรูปสินค้าให้เสร็จก่อน...', null); $('sbMake').disabled = true; try { await ph.job; } finally { $('sbMake').disabled = false; } }
-  const d = sbData(), pics = phParts(), seq = ph.seq;
+  const d = sbData(), pics = phParts(), seq = ph.seq; d.plan = SB_PLANS[sbTurn++ % SB_PLANS.length];
+  if (SBL && SBL.d.name === d.name) d.prev = SBL.raw.scenes.slice(0, 4).map((s, i) => `ฉากที่ ${i + 1} ${vrC(s.visual).slice(0, 90)}`).join(' / ');
   if (!d.shopee && !d.fb && !d.tt) msg('sbNote', 'ยังไม่มีรีวิว AI จะวิเคราะห์จากจุดเด่นสินค้าแทน ผลจะแม่นขึ้นถ้าใส่รีวิว...', null);
   else msg('sbNote', 'กำลังวิเคราะห์รีวิวและเขียน Storyboard อาจใช้เวลา 10-30 วินาที...', null);
   const btn = $('sbMake'); btn.disabled = true;
@@ -3737,7 +3779,9 @@ async function sbRun() {
     const res = sbNorm(j.o); auWipe(); sbRender(res, d); vrClear(); $('vrBox').classList.remove('hidden'); $('auBox').classList.remove('hidden');
     // ยังไม่เคยอ่านรูป แต่ Storyboard เห็นรูปแล้ว ใช้คำบรรยายจากรอบนี้กับ Prompt ด้านบนด้วย
     if (pics.length && seq === ph.seq && !$('sbLook').value.trim() && res.lock.product_th && res.lock.product_en) lookSet(res.lock.product_th, res.lock.product_en);
-    msg('sbNote', 'ได้ Storyboard แล้ว คัดลอก Prompt ทีละฉากไปวางใน Kling / Runway / Veo พร้อมแนบรูปสินค้าจริง', true);
+    const twins = sbTwins(res.scenes);
+    if (twins.length) msg('sbNote', `ได้ Storyboard แล้ว แต่${twins.map(([a, b]) => `ฉากที่ ${a} กับ ${b}`).join(', ')} ยังคล้ายกัน กดสร้างใหม่ได้ รอบใหม่จะใช้มุมกล้องอีกชุด`, false);
+    else msg('sbNote', 'ได้ Storyboard แล้ว ทั้ง 4 ฉากคนละมุม คนละการกระทำ คัดลอก Prompt ทีละฉากไปวางใน Kling / Runway / Veo พร้อมแนบรูปสินค้าจริง', true);
     return true;
   } catch (e) { msg('sbNote', 'สร้าง Storyboard ไม่สำเร็จ: ' + e.message, false); return false; }
   finally { btn.disabled = false; }
