@@ -390,7 +390,7 @@
         </section>
         <section id="auBox" class="mt-4 hidden rounded-xl border border-orange-300 bg-orange-50 p-4">
           <h3 class="font-bold text-orange-900">7. 🎚️ ล็อกเสียงให้ตรงฉากและชัด</h3>
-          <p class="mt-1 text-sm leading-relaxed text-stone-700">ให้ AI ทำแต่ภาพ แล้วใส่เสียงพากย์คนเดียวทั้งคลิปทีหลัง เสียงจึงไม่เปลี่ยนคนระหว่างฉาก และแอปวางบทของแต่ละฉากให้เริ่มตรงฉากของมัน</p>
+          <p class="mt-1 text-sm leading-relaxed text-stone-700">Prompt ด้านบนให้คลิป AI พูดบทของแต่ละฉากอยู่แล้ว ถ้าเสียงในคลิปเปลี่ยนคน พูดผิด หรือขาด ใช้ส่วนนี้ทำเสียงพากย์คนเดียวที่วางตรง 4 ฉากแทน</p>
           <div class="mt-3 flex flex-wrap gap-2">
             <button type="button" id="auTts" class="btn-main">🎙️ สร้างเสียงตรง 4 ฉาก</button>
             <button type="button" id="auMake" class="btn-soft">🎚️ สร้างแผนเสียง</button>
@@ -531,12 +531,19 @@
 
         <fieldset class="mt-4">
           <legend class="label">2. เสียงพากย์</legend>
-          <div class="grid gap-2 sm:grid-cols-3">
+          <div class="grid gap-2 sm:grid-cols-2">
+            <label class="opt"><input type="radio" name="vmVoice" value="clip" class="peer sr-only"><span class="opt-box"><b>เสียงพูดในคลิป AI</b><small>เรียงไฟล์ที่ 1-4 ตามฉาก แอปเก็บคำพูดไว้ครบทุกฉาก</small></span></label>
             <label class="opt"><input type="radio" name="vmVoice" value="gemini" class="peer sr-only" checked><span class="opt-box"><b>จาก Gemini</b><small>ไฟล์ที่สร้างในข้อ 4 ด้านบน</small></span></label>
             <label class="opt"><input type="radio" name="vmVoice" value="file" class="peer sr-only"><span class="opt-box"><b>อัปโหลดไฟล์</b><small>MP3 / WAV / M4A ของคุณ</small></span></label>
             <label class="opt"><input type="radio" name="vmVoice" value="none" class="peer sr-only"><span class="opt-box"><b>ไม่มีเสียงพากย์</b><small>ซับและเพลงอย่างเดียว</small></span></label>
           </div>
           <input id="vmVoiceFile" type="file" accept="audio/*" class="field mt-2 hidden">
+          <div id="vmHearBox" class="mt-2 hidden rounded-lg border border-orange-200 bg-orange-50 p-3">
+            <button type="button" id="vmHear" class="btn-soft">🔎 ตรวจว่าแต่ละคลิปพูดตรงฉาก</button>
+            <p class="mt-2 text-xs leading-relaxed text-stone-700">ส่งเสียงในคลิปให้ Gemini ฟัง 1 ครั้ง แล้วเทียบกับบทใน Storyboard จะบอกฉากที่พูดผิด พูดไม่ครบ หรือวางไฟล์สลับกัน</p>
+            <p id="hearNote" class="mt-2 hidden rounded-lg px-3 py-2 text-sm" role="status"></p>
+            <div id="hearOut" class="mt-2 hidden space-y-1"></div>
+          </div>
         </fieldset>
 
         <label for="vmMusic" class="label mt-4">3. เพลงประกอบ (ไม่บังคับ ใช้เพลงที่คุณมีสิทธิ์ใช้)</label>
@@ -2670,7 +2677,8 @@ function gtScan(list) {
 // ข้อความทุกจุดที่จะไปอยู่ในคลิปและโพสต์จริง
 function gtTexts() {
   const on = auFresh() && vmVoiceMode() === 'gemini' && $('vmScene').checked, out = [['แคปชัน', current.caption]];
-  if (on) AUV.spans.forEach((s, i) => out.push([`ฉากที่ ${i + 1}`, `${s.text}\n${s.sub}`])); else { out.push(['บทพากย์', parts.map(p => p.area.value).join('\n')]); if ($('vmOverlay').checked) out.push(['ข้อความบนจอ', vmOverlays(30, []).map(o => o.text).join('\n')]); if ($('vmRev').checked) out.push(['การ์ดรีวิว', vmReviews().join('\n')]); }
+  if (vmVoiceMode() === 'clip') clipSaid().forEach((s, i) => out.push([`ฉากที่ ${i + 1}`, `${s.text}\n${s.sub}`]));
+  else if (on) AUV.spans.forEach((s, i) => out.push([`ฉากที่ ${i + 1}`, `${s.text}\n${s.sub}`])); else { out.push(['บทพากย์', parts.map(p => p.area.value).join('\n')]); if ($('vmOverlay').checked) out.push(['ข้อความบนจอ', vmOverlays(30, []).map(o => o.text).join('\n')]); if ($('vmRev').checked) out.push(['การ์ดรีวิว', vmReviews().join('\n')]); }
   return out;
 }
 const gtLine = r => el('p', 'text-sm ' + (r.stop ? 'font-semibold text-red-800' : 'text-stone-800'), `${r.stop ? '🔴' : '🟡'} "${r.word}" ใน${r.where}: ${r.why}`);
@@ -2742,9 +2750,9 @@ $('lgCsv').addEventListener('click', () => {
 });
 lgDraw();
 const vmVoiceMode = () => document.querySelector('input[name=vmVoice]:checked').value;
-document.querySelectorAll('input[name=vmVoice]').forEach(x => x.addEventListener('change', () => $('vmVoiceFile').classList.toggle('hidden', vmVoiceMode() !== 'file')));
+document.querySelectorAll('input[name=vmVoice]').forEach(x => x.addEventListener('change', () => { $('vmVoiceFile').classList.toggle('hidden', vmVoiceMode() !== 'file'); $('vmHearBox').classList.toggle('hidden', vmVoiceMode() !== 'clip'); $('vmClipVol').disabled = vmVoiceMode() === 'clip'; }));
 $('vmMedia').addEventListener('change', e => {
-  VM.media = [...e.target.files].filter(f => /^(image|video)\//.test(f.type));
+  VM.media = [...e.target.files].filter(f => /^(image|video)\//.test(f.type)); ['hearNote', 'hearOut'].forEach(id => $(id).classList.add('hidden'));
   $('vmList').replaceChildren(...VM.media.map((f, i) => el('span', 'rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-900', `${i + 1}. ${/^video/.test(f.type) ? '🎞️' : '🖼️'} ${f.name.slice(0, 24)}`)));
 });
 // ตัดบรรทัดภาษาไทยตามคำ (Intl.Segmenter) ให้พอดีความกว้าง
@@ -2778,6 +2786,63 @@ function subSpread(chunks, from, span) {
   let t = from; return chunks.map((c, i) => { const d = u[i] / sum * span; const o = { text:c, from:t, to:t + d }; t += d; return o; });
 }
 const subtitleTimeline = total => subSpread(parts.flatMap(p => subChunks(p.area.value)), 0.15, Math.max(0.5, total - 0.55));
+
+// ---- ใช้เสียงพูดในคลิป AI: ตัดเฉพาะช่วงเงียบหัวท้าย ไม่ตัดคำพูด ภาพกับเสียงของคลิปเดียวกันเริ่มที่จุดเดียวกัน
+const clipSaid = () => SBL && current && SBL.d.name === current.name ? SBL.raw.scenes.slice(0, 4).map(s => ({ text:vrC(s.voice), sub:vrC(s.subtitle) })) : [];
+async function clipTalk(file) {
+  if (!/^video/.test(file.type)) return null;
+  try { const buf = await new OffAC(1, 1, 48000).decodeAudioData(await file.arrayBuffer()), r = auRanges(buf, 0.3).filter(x => x[1] - x[0] >= 0.12); return r.length ? { buf, on:r[0][0], off:r[r.length - 1][1] } : null; } catch { return null; }
+}
+async function clipLay(files, media) {
+  const said = clipSaid(), durs = SBL && said.length ? SBL.d.durs : [], use = files.slice(0, said.length ? 4 : 8), sr = 48000, spans = [], got = []; let t = 0;
+  for (let i = 0; i < use.length; i++) {
+    const k = await clipTalk(use[i]), dur = media[i].kind === 'video' ? await clipDuration(media[i].el) : 0, full = k ? Math.max(k.off, Math.min(dur || k.buf.duration, k.buf.duration)) : dur;
+    const a = k ? Math.max(0, k.on - 0.25) : 0, len = k ? Math.min(full, k.off + 0.35) - a : Math.min(dur || 99, durs[i] || 3), s = said[i] || { text:'', sub:'' };
+    got.push(k); spans.push({ from:t, len, start:a, on:k ? t + k.on - a : t, off:k ? t + k.off - a : t, text:k ? s.text : '', sub:s.sub, mute:!k, short:!!(k && s.text && k.off - k.on < sbSec(s.text) * 0.45) }); t += len;
+  }
+  if (!got.some(Boolean)) throw Error('ไม่พบเสียงพูดในคลิป ตรวจว่าคลิปจาก AI มีเสียง หรือเลือกเสียงพากย์แบบอื่น');
+  const buf = new OffAC(1, Math.max(1, Math.ceil(t * sr)), sr).createBuffer(1, Math.ceil(t * sr), sr), x = buf.getChannelData(0), fade = 480;
+  got.forEach((k, i) => { if (!k) return; const c = [...Array(k.buf.numberOfChannels)].map((_, n) => k.buf.getChannelData(n)), a = Math.round(spans[i].start * sr), n = Math.min(Math.round(spans[i].len * sr), c[0].length - a), o = Math.round(spans[i].from * sr);
+    for (let j = 0; j < n && o + j < x.length; j++) { let v = 0; for (const ch of c) v += ch[a + j]; x[o + j] = v / c.length * Math.min(1, j / fade, (n - 1 - j) / fade); } });
+  return { spans, total:t, buf };
+}
+const hearBare = s => String(s || '').normalize('NFC').toLowerCase().replace(/[^\u0E00-\u0E7Fa-z0-9]/g, '');
+function hearLike(a, b) { // 0-1 ความเหมือนจากคู่ตัวอักษร
+  const g = s => { const m = new Map(); s = hearBare(s); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; }, x = g(a), y = g(b); let n = 0, t = 0;
+  x.forEach((v, k) => { t += v; n += Math.min(v, y.get(k) || 0); }); y.forEach(v => { t += v; }); return t ? 2 * n / t : 0;
+}
+$('vmHear').addEventListener('click', async () => {
+  const said = clipSaid(), files = VM.media.slice(0, 4), b = $('vmHear');
+  if (!said.length) { msg('hearNote', 'สร้าง Storyboard ของสินค้านี้ก่อน จะได้มีบทให้เทียบ', false); return; }
+  if (!files.length) { msg('hearNote', 'เลือกคลิป 4 ฉากในข้อ 1 ก่อน', false); return; }
+  b.disabled = true; $('hearOut').classList.add('hidden'); msg('hearNote', 'กำลังดึงเสียงจากคลิป...', null);
+  try {
+    const rows = [], body = [];
+    for (let i = 0; i < files.length; i++) {
+      const k = await clipTalk(files[i]); rows.push({ i, k }); if (!k) continue;
+      const o = new OffAC(1, Math.ceil(Math.min(30, k.off - k.on + 0.4) * 16000), 16000), s = o.createBufferSource(); s.buffer = k.buf; s.connect(o.destination); s.start(0, Math.max(0, k.on - 0.2)); const x = (await o.startRendering()).getChannelData(0);
+      const pcm = Int16Array.from(x, v => Math.max(-1, Math.min(1, v)) * 32767), u = new Uint8Array(await wavOf(new Uint8Array(pcm.buffer), 16000).arrayBuffer()); let bin = ''; for (let j = 0; j < u.length; j += 8192) bin += String.fromCharCode(...u.subarray(j, j + 8192));
+      body.push({ text:`คลิปที่ ${i + 1}:` }, { inlineData:{ mimeType:'audio/wav', data:btoa(bin) } });
+    }
+    if (body.length) {
+      msg('hearNote', 'กำลังให้ Gemini ฟัง...', null);
+      // ไม่บอกบทที่ควรพูด เพื่อให้ถอดตามที่ได้ยินจริง
+      const o = aiJSON(await gemini($('aiModel').value.trim() || 'gemini-3.8-flash', { contents:[{ role:'user', parts:[...body, { text:'ถอดเสียงพูดภาษาไทยของแต่ละคลิปตามที่ได้ยินจริงคำต่อคำ ห้ามเดาหรือแก้ให้ถูก คำที่ฟังไม่ออกใส่ [ฟังไม่ชัด] ถ้าไม่มีเสียงพูดให้ heard ว่าง n = เลขคลิป' }] }],
+        generationConfig:{ temperature:0, maxOutputTokens:4096, responseMimeType:'application/json', responseSchema:{ type:'OBJECT', properties:{ clips:{ type:'ARRAY', items:{ type:'OBJECT', properties:{ n:{ type:'INTEGER' }, heard:{ type:'STRING' } }, required:['n', 'heard'] } } }, required:['clips'] } } }, 'text', { tried:new Set(), onWait:t => msg('hearNote', t, null) })).o;
+      rows.forEach(r => { r.heard = vrC((((o && o.clips) || []).find(c => +c.n === r.i + 1) || {}).heard); });
+    }
+    let bad = 0; const line = r => {
+      const own = said[r.i], sc = said.map(s => hearLike(r.heard, s.text)), top = sc.indexOf(Math.max(...sc)), v = sc[r.i]; let t, cls = 'font-semibold text-red-700';
+      if (!r.k || !r.heard) t = `🔴 ฉากที่ ${r.i + 1}: ไม่ได้ยินเสียงพูด`;
+      else if (top !== r.i && sc[top] > 0.6 && sc[top] > v + 0.2) t = `🔴 ไฟล์ที่ ${r.i + 1} พูดบทของฉากที่ ${top + 1} ลองเรียงไฟล์ใหม่`;
+      else if (v < 0.6) t = `🔴 ฉากที่ ${r.i + 1} พูดไม่ตรงบท ได้ยินว่า "${r.heard}" บทคือ "${own.text}"`;
+      else if (v < 0.97) { t = `🟡 ฉากที่ ${r.i + 1} อาจพูดขาดหรือต่างบางคำ ได้ยินว่า "${r.heard}" บทคือ "${own.text}"`; cls = 'text-stone-800'; }
+      else { t = `✅ ฉากที่ ${r.i + 1} พูดตรงบท`; cls = 'text-green-800'; }
+      if (!/^✅/.test(t)) bad++; return el('p', 'text-sm ' + cls, t); };
+    $('hearOut').replaceChildren(...rows.map(line), ...(files.length < 4 ? [el('p', 'text-sm text-stone-800', `มี ${files.length} คลิป ยังขาดฉากที่ ${[1, 2, 3, 4].slice(files.length).join(', ')}`)] : [])); $('hearOut').classList.remove('hidden');
+    msg('hearNote', bad ? `มี ${bad} ฉากที่ควรฟังซ้ำ สร้างคลิปฉากนั้นใหม่ หรือใช้เสียงพากย์จากข้อ 7 ใต้ Storyboard แทน` : 'คลิปที่ใส่มาพูดตรงฉากทุกคลิป', !bad);
+  } catch (e) { msg('hearNote', 'ตรวจไม่สำเร็จ: ' + e.message, false); } finally { b.disabled = false; }
+});
 
 // ---- มิกซ์เสียง: หาช่วงที่มีเสียงพูด ปรับเสียงพูดให้ชัด ลดเพลงตอนพูด และมีเสียงห้องต่อเนื่อง
 function auRanges(buf, gap = 0.2) {
@@ -3001,13 +3066,14 @@ $('vmMake').addEventListener('click', async () => {
   try {
     msg('vmNote', 'กำลังเตรียมไฟล์...', null);
     for (const f of VM.media) media.push(await loadMedia(f));
-    const sceneOn = mode === 'gemini' && auFresh() && $('vmScene').checked, spans = sceneOn ? AUV.spans : null, clear = $('vmClear').checked;
-    let voice = voiceBlob ? await ac.decodeAudioData(await voiceBlob.arrayBuffer()) : null;
+    const lay = mode === 'clip' ? await clipLay(VM.media, media) : mode === 'gemini' && auFresh() && $('vmScene').checked ? AUV : null;
+    const sceneOn = !!lay, spans = lay && lay.spans, clear = $('vmClear').checked;
+    let voice = lay && lay.buf ? lay.buf : voiceBlob ? await ac.decodeAudioData(await voiceBlob.arrayBuffer()) : null;
     if (voice && clear) { msg('vmNote', 'กำลังปรับเสียงพูดให้ชัด...', null); voice = await auClear(voice); }
     const musicFile = $('vmMusic').files[0], music = musicFile ? await ac.decodeAudioData(await musicFile.arrayBuffer()) : null;
     let total = voice ? voice.duration + 0.8 : current.len, longVoice = false;
     const want = $('vmLen').value;
-    if (sceneOn) total = AUV.total;
+    if (sceneOn) total = lay.total;
     else if (want !== 'auto') { if (voice && voice.duration + 0.8 > +want) longVoice = true; else total = +want; }
     total = Math.min(90, total);
     // หาช่วงเด็ดของแต่ละคลิป
@@ -3019,16 +3085,20 @@ $('vmMake').addEventListener('click', async () => {
     }
     if (sceneOn) {
       shots = []; let slow = [];
-      for (let i = 0; i < 4; i++) {
+      if (mode === 'clip') {
+        spans.forEach((s, i) => shots.push({ mi:i, kind:media[i].kind, start:s.start, len:s.len, score:0.5, at:s.from }));
+        const no = spans.map((s, i) => s.mute ? i + 1 : 0).filter(Boolean), cut = spans.map((s, i) => s.short ? i + 1 : 0).filter(Boolean);
+        sceneNote = ` ใช้เสียงพูดในคลิป ${spans.length} ฉาก${media.length > spans.length ? ` (ใช้ ${spans.length} ไฟล์แรก)` : ''}${no.length ? ` ⚠️ ไฟล์ที่ ${no.join(', ')} ไม่มีเสียงพูด` : ''}${cut.length ? ` ⚠️ ฉากที่ ${cut.join(', ')} เสียงสั้นกว่าบทมาก อาจพูดไม่ครบ` : ''}${spans.some(s => s.text) ? '' : ' ไม่มีซับ เพราะยังไม่มี Storyboard ของสินค้านี้'}`;
+      } else for (let i = 0; i < 4; i++) {
         const mi = i % media.length, m = media[mi], len = spans[i].len, dur = m.kind === 'video' ? await clipDuration(m.el) : 0;
         // คลิปสั้นกว่าบทพูด เล่นช้าลงให้พอดีฉาก (ช้าสุด 60%) ถ้ายังไม่พอจึงเล่นซ้ำ
         const rate = dur && dur < len + 0.1 ? Math.max(0.6, (dur - 0.1) / len) : 1; if (rate < 1) slow.push(i + 1);
         shots.push({ mi, kind:m.kind, start:0, len, score:0.5, at:spans[i].from, rate });
       }
-      sceneNote = ` ภาพและเสียงตรงกันตาม 4 ฉาก${media.length < 4 ? ` (มี ${media.length} ไฟล์ จึงใช้ซ้ำบางฉาก)` : media.length > 4 ? ' (ใช้ 4 ไฟล์แรก)' : ''}${slow.length ? ` คลิปฉากที่ ${slow.join(', ')} สั้นกว่าบทพูด จึงเล่นช้าลง` : ''}`;
+      if (mode !== 'clip') sceneNote = ` ภาพและเสียงตรงกันตาม 4 ฉาก${media.length < 4 ? ` (มี ${media.length} ไฟล์ จึงใช้ซ้ำบางฉาก)` : media.length > 4 ? ' (ใช้ 4 ไฟล์แรก)' : ''}${slow.length ? ` คลิปฉากที่ ${slow.join(', ')} สั้นกว่าบทพูด จึงเล่นช้าลง` : ''}`;
     } else shots = planShots(media, an, total, $('vmHook').checked);
     showPlan(shots, media);
-    const transSel = $('vmTrans').value, clipVol = +$('vmClipVol').value;
+    const transSel = $('vmTrans').value, clipVol = mode === 'clip' ? 0 : +$('vmClipVol').value;
     shots.forEach((s, k) => { s.trans = k === 0 ? 'cut' : transSel === 'auto' ? TRANS[k % TRANS.length] : transSel; });
     const W = 720, H = +$('vmRatio').value, FPS = 30, canvas = $('vmCanvas'); if (canvas.height !== H) canvas.height = H;
     const ctx = canvas.getContext('2d'), marks = [['เฟรมแรก', 0.1], ['ช่วงต้น', total * 0.35], ['ช่วงกลาง', total * 0.65], ['เฟรมสุดท้าย', total - 0.3]];
@@ -3078,6 +3148,8 @@ $('vmMake').addEventListener('click', async () => {
       let k = shots.findIndex(s => t < s.at + s.len); if (k < 0) k = shots.length - 1;
       if (k !== cur) { cur = k; const s = shots[k]; if (s.el) s.el.play().catch(() => {}); if (shots[k - 1]?.el) shots[k - 1].el.pause(); prep(k + 1); prep(k + 2); release(k - 2); }
       const s = shots[k], local = t - s.at, p = shots[k - 1] && local < TR ? ease(local / TR) : 1, ps = shots[k - 1], pl = ps ? ps.len + local : 0;
+      // คลิปที่มีคนพูด: เร่งหรือผ่อนภาพเล็กน้อยให้ตรงกับเสียง ปากจะได้ตรงคำ
+      if (mode === 'clip' && s.el && !s.el.seeking) { const gap = s.start + local + 0.06 - s.el.currentTime; s.el.playbackRate = Math.abs(gap) < 0.015 || Math.abs(gap) > 1 ? 1 : 1 + Math.max(-0.3, Math.min(1, gap * 8)); }
       ctx.fillStyle = '#111'; ctx.fillRect(0, 0, W, H);
       let ok;
       if (p >= 1 || s.trans === 'cut') ok = drawShot(s, local);
@@ -3436,7 +3508,13 @@ function sbSyncLock(p, head, lock) {
   return tag + ' ' + lock + '\n' + p;
 }
 // ภาพล้วน: ตัดบทพูดและคำสั่งเรื่องเสียงออกจาก Prompt แล้วใส่เสียงพากย์ตอนตัดต่อ
-let sbMute = true;
+let sbMute = false;
+// ให้คลิป AI พูดบทของฉากนั้นเอง: ผู้พูดคนเดิม พูดครบ จบทันในฉาก
+function sbTalkLock(voice, dur) {
+  const m = actor === 'm', end = Math.min(dur, 8) - 0.3, sec = Math.min(end, 0.3 + sbSec(voice)).toFixed(1);
+  return { th:`ผู้พูดคนเดียวกันทุกฉาก: ${m ? 'ผู้ชายไทย เสียงอบอุ่น' : 'ผู้หญิงไทย เสียงอบอุ่นสดใส'} อายุราว 25-30 ปี สำเนียงไทยกลาง พูดบทนี้ครั้งเดียวตรงทุกคำ เริ่มราววินาทีที่ 0.3 และจบราววินาทีที่ ${sec} ไม่พูดเกินหรือขาด ถ้าเห็นหน้าให้ขยับปากตรงคำ ถ้าไม่เห็นหน้าให้เป็นเสียงบรรยาย การกระทำในภาพเกิดพร้อมคำที่พูดถึง ไม่มีเสียงคนอื่น ไม่มีเพลง มีเสียงบรรยากาศห้องเบาๆ`,
+    en:`The same single speaker in every scene: ${m ? 'a Thai man with a warm voice' : 'a Thai woman with a warm, bright voice'}, about 25-30, standard Central Thai accent. Says the Thai line above exactly once, word for word, clearly, starting at about 0.3s and finishing by about ${sec}s, with nothing added or dropped. If the face is visible, accurate lip-sync; otherwise off-screen voice-over. The on-screen action happens as the words describe it. No other voices, no music, soft continuous room tone.` };
+}
 const SB_HUSH = { th:'ภาพล้วน ไม่มีเสียงพูด ไม่มีเสียงบรรยาย ไม่มีเพลง ไม่มีเสียงประกอบ ตัวแบบไม่พูดและไม่ขยับปากตามบท สื่อสารด้วยสีหน้าและมือ',
   en:'Silent, visual only: no dialogue, no voice-over, no music, no sound effects. The performer does not speak or lip-sync; the face and hands carry the scene.' };
 const sbLook = p => String(p || '').replace(/\b(speak|talk)(s|ing)?((?:\s+\w+ly)?)\s+(?:straight\s+|directly\s+)?(?:to|into|at|with)\s+((?:the |her |his )?(?:camera|viewers?|audience|phone|lens))\b/gi, (m, v, e = '', a, w) => `look${e}${a} at ${w}`).replace(/(?:พูดคุย|พูด|คุย)(?:กับ|ใส่|ต่อหน้า)กล้อง/g, 'มองกล้อง');
@@ -3490,7 +3568,8 @@ function sbRender(o, d) {
   const ins = o.insight || {}, dir = o.director || {}, lock = o.lock || {}, scenes = (o.scenes || []).slice(0, 4).map(s => ({ ...s,
     prompt_th:sbTail(sbTail(sbSyncLock(sbSyncVoice(s.prompt_th, 'บทพูดภาษาไทย', s.voice), 'ความต่อเนื่อง', lock.th), 'ล็อกสินค้า', hold.th), 'ข้อห้าม', SB_NO.th),
     prompt:sbTail(sbTail(sbSyncLock(sbSyncVoice(s.prompt, 'Thai Voiceover', s.voice), 'Continuity', lock.en), 'Product Lock', hold.en), 'Avoid', SB_NO.en),
-    i2v:clean(s.i2v) ? `Animate the attached image as the first frame. ${clean(s.i2v).replace(/[.\s]*$/, '')}. ${hold.en} ${sbMute ? SB_HUSH.en : `Thai voiceover: "${clean(s.voice).replace(/"/g, "'")}"`} ${SB_NO.en}` : '' })).map(s => sbMute ? { ...s, prompt_th:sbHush(s.prompt_th, true), prompt:sbHush(s.prompt), i2v:sbLook(s.i2v) } : s);
+    i2v:clean(s.i2v) ? `Animate the attached image as the first frame. ${clean(s.i2v).replace(/[.\s]*$/, '')}. ${hold.en} ${sbMute ? SB_HUSH.en : `Thai voiceover: "${clean(s.voice).replace(/"/g, "'")}"`} ${SB_NO.en}` : '' })).map((s, i) => { if (sbMute) return { ...s, prompt_th:sbHush(s.prompt_th, true), prompt:sbHush(s.prompt), i2v:sbLook(s.i2v) };
+    const k = sbTalkLock(clean(s.voice), d.durs[i]); return { ...s, prompt_th:sbTail(s.prompt_th, 'เสียงพูด', k.th), prompt:sbTail(s.prompt, 'Audio', k.en), i2v:s.i2v && `${s.i2v} ${k.en}` }; });
   if (scenes.length < 4 || scenes.some(s => !clean(s.prompt) && !clean(s.prompt_th))) throw Error('AI ตอบกลับไม่ครบ 4 ฉาก ลองกดใหม่อีกครั้ง');
   const list = (title, a, cls = '') => { const box = el('div', cls); box.append(el('p', 'text-sm font-bold text-stone-900', title)); const ul = el('ul', 'mt-1 list-disc space-y-0.5 pl-5 text-sm text-stone-800'); arr(a).forEach(x => ul.append(el('li', '', x))); box.append(ul); return box; };
   const fact = (k, v) => { const p = el('p', 'text-sm text-stone-800'); p.append(el('b', 'text-stone-900', k + ': '), document.createTextNode(clean(v))); return p; };
@@ -3560,7 +3639,7 @@ function sbRender(o, d) {
   const tTh = tBtn('th', 'ภาษาไทย'), tEn = tBtn('en', 'English'), tIv = tBtn('i2v', '🔒 สั้น สำหรับภาพนิ่ง'), tip = el('span', 'text-xs text-stone-600');
   tabs.append(tTh, tEn, ...(scenes.some(s => s.i2v) ? [tIv] : []), tip);
   const mute = el('label', 'mb-3 flex items-start gap-2 rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm font-semibold text-stone-900'), mk = el('input', 'mt-0.5 h-5 w-5 shrink-0 accent-orange-700'), mt = el('span', '', '🔇 ภาพล้วน ไม่มีเสียง');
-  mk.type = 'checkbox'; mk.id = 'sbMute'; mk.checked = sbMute; mt.append(el('small', 'block font-normal text-stone-700', 'แนะนำ: ใส่เสียงพากย์คนเดียวทั้งคลิปในข้อ 7 เสียงไม่เปลี่ยนคนและไม่ขาด ปิดถ้าอยากให้ AI วิดีโอพูดบทเอง'));
+  mk.type = 'checkbox'; mk.id = 'sbMute'; mk.checked = sbMute; mt.append(el('small', 'block font-normal text-stone-700', 'ปกติคลิป AI จะพูดบทของฉากนั้นเอง ติ๊กช่องนี้เมื่อจะใส่เสียงพากย์จากข้อ 7 ทับทั้งคลิป'));
   mk.addEventListener('change', () => { sbMute = mk.checked; sbRender(raw, { ...SBL.d, lang }); $('sbMute').focus({ preventScroll:true }); toast(sbMute ? 'ตัดเสียงออกจาก Prompt และ JSON แล้ว' : 'ใส่บทพูดกลับเข้า Prompt และ JSON แล้ว'); });
   mute.append(mk, mt); pr.append(how, mute, tabs);
   const list2 = el('div'); pr.append(list2);
@@ -3685,7 +3764,7 @@ function auUi() { const on = auFresh(); $('vmSceneBox').classList.toggle('hidden
 function auWipe() { AU = null; AUV = null; ['auOut', 'auVoice'].forEach(id => { $(id).replaceChildren(); $(id).classList.add('hidden'); }); ['auNote', 'auSplit'].forEach(id => $(id).classList.add('hidden')); auUi(); }
 function auPrompt(json) {
   const { raw, d } = SBL, a = (VR && VR.o && VR.o.audio) || null;
-  return `คุณคือ Sound Designer และผู้กำกับเสียงพากย์คลิปสั้นภาษาไทย วางแผนเสียงให้ตรงฉาก ต่อเนื่อง และได้ยินชัดทุกคำบนลำโพงมือถือ คลิปจาก AI เป็นภาพล้วนไม่มีเสียง เสียงทั้งหมดใส่ตอนตัดต่อ
+  return `คุณคือ Sound Designer และผู้กำกับเสียงพากย์คลิปสั้นภาษาไทย วางแผนเสียงให้ตรงฉาก ต่อเนื่อง และได้ยินชัดทุกคำบนลำโพงมือถือ ${sbMute ? 'คลิปจาก AI เป็นภาพล้วนไม่มีเสียง เสียงทั้งหมดใส่ตอนตัดต่อ' : 'คลิป AI แต่ละฉากพูดบทของฉากนั้นเอง ผู้พูดคนเดียวกันทุกฉาก ส่วน SFX เพลง และเสียงบรรยากาศใส่ตอนตัดต่อ'}
 
 # สินค้า: ${d.name}
 - โทนเรื่อง: ${d.mood[0]} · แนวเพลงที่วางไว้: ${vrC((raw.director || {}).bgm) || '-'}
@@ -3703,7 +3782,7 @@ ${raw.scenes.slice(0, 4).map((s, i) => `ฉากที่ ${i + 1} ยาว ${
 - bgm = เพลงทำอะไรในฉากนั้น (เข้า เบาลงตอนพูด หยุด หรือดังขึ้นตอนจบ) ห้ามระบุชื่อเพลงหรือศิลปิน
 ${json ? '\nตอบเป็น JSON ตาม schema ภาษาไทย' : `
 # รูปแบบผลลัพธ์
-1. Voice Lock Sheet 2. ตารางเสียงรายฉาก (บทพูดพร้อมจุดเว้น | Room Tone | SFX และเวลา | BGM) 3. Prompt วิดีโอภาษาอังกฤษแบบภาพล้วน ไม่มีคำสั่งเรื่องเสียง 4. Mix และ QC Checklist: ระดับเสียงพูด Low-cut De-ess ลดเพลงตอนพูด ความต่อเนื่องของเสียงบรรยากาศ และซับไม่ทับปาก`}`;
+1. Voice Lock Sheet 2. ตารางเสียงรายฉาก (บทพูดพร้อมจุดเว้น | Room Tone | SFX และเวลา | BGM) 3. ${sbMute ? 'Prompt วิดีโอภาษาอังกฤษแบบภาพล้วน ไม่มีคำสั่งเรื่องเสียง' : 'Prompt วิดีโอภาษาอังกฤษที่มีบทพูดไทยของฉากนั้นตรงทุกคำและผู้พูดคนเดิม'} 4. Mix และ QC Checklist: ระดับเสียงพูด Low-cut De-ess ลดเพลงตอนพูด ความต่อเนื่องของเสียงบรรยากาศ และซับไม่ทับปาก`}`;
 }
 function auCheck(o) {
   const bad = [], v = o.voice || {}, sc = vrA(o.scenes), voices = auVoices(), all = auBare(voices.join(''));
@@ -3749,7 +3828,7 @@ function auRender() {
   cues.append(el('p', 'text-xs leading-relaxed text-stone-600', 'เครื่องหมาย / คือจุดเว้นหายใจ เวลาของเสียงประกอบเป็นค่าประมาณ ให้เลื่อนไปตรงเฟรมที่มือแตะสินค้าจริงในคลิปที่ได้'));
   const over = SBL.d.durs.map((x, i) => [i + 1, vrOver(auVoices()[i], x)]).filter(x => x[1] > 3).map(x => x[0]), voiced = auFresh() && !auLate();
   const line = (ok, t) => el('li', '', `${ok === true ? '✅' : ok === false ? '⚠️' : '⬜'} ${t}`), ul = el('ul', 'space-y-1 text-sm text-stone-800');
-  ul.append(line(voiced || !over.length, voiced ? 'เสียงทุกฉากพูดจบในฉากของมัน' : over.length ? `บทฉากที่ ${over.join(', ')} ยาวกว่าเวลา ฉากจะถูกขยายตามเสียง` : 'บทพูดพอดีเวลาทุกฉาก (ประมาณจากจำนวนตัวอักษร)'), line(sbMute, sbMute ? 'Prompt วิดีโอเป็นภาพล้วน ไม่มีเสียงแทรก' : 'Prompt วิดีโอยังสั่งให้ AI พูดเอง เสียงอาจซ้อนกัน'),
+  ul.append(line(voiced || !over.length, voiced ? 'เสียงทุกฉากพูดจบในฉากของมัน' : over.length ? `บทฉากที่ ${over.join(', ')} ยาวกว่าเวลา ฉากจะถูกขยายตามเสียง` : 'บทพูดพอดีเวลาทุกฉาก (ประมาณจากจำนวนตัวอักษร)'), line(sbMute || null, sbMute ? 'Prompt วิดีโอเป็นภาพล้วน ไม่มีเสียงแทรก' : 'ใช้เสียงเดียว: เสียงพูดในคลิป AI หรือเสียงพากย์ อย่าเปิดพร้อมกัน'),
     line(null, 'ฟังคำที่ห้ามกลืนผ่านลำโพงมือถือ ได้ยินครบทุกคำ'), line(null, 'เสียงบรรยากาศไม่ขาดตรงรอยตัด 1→2→3→4'), line(null, 'เพลงเบาลงตอนพูด และกลับมาตอนไม่มีเสียงพูด'), line(null, 'ซับไม่ทับปาก ไม่ทับสินค้า และอยู่ใน Safe Zone'));
   const qc = vrCard('✅ Mix และ QC', ...a.mix.map(x => el('p', 'text-sm text-stone-800', '• ' + x)), el('p', 'text-xs leading-relaxed text-stone-600', 'การ์ด "ตัดต่อคลิปในแอป" ทำ 3 ข้อนี้ให้อัตโนมัติ ถ้าตัดต่อใน CapCut ให้ตั้งเอง'), ul);
   const row = el('div'); row.append(vrBtn('📋 คัดลอกแผนเสียง', () => copy(auText(), 'คัดลอกแผนเสียงแล้ว')));
@@ -4308,7 +4387,7 @@ ${ppRevText(ppRev())}
 3. campaign_plan: Positioning, Big Idea, Key Message, CTA, บทบาทคลิป Cold / Proof / Retargeting, KPI และแผนเทสต์ 3 Hook x 2 Proof x 2 Ending
 4. ugc_kit: ตัวละครสมมติ 1 คน ประโยคที่คัดจากรีวิวจริงแยก เปิด/เถียง/ยืนยัน/ปิด และหลักฐานที่ตาเห็น 1 จุดที่ต้องถ่ายจากสินค้าจริง
 5. script_pack: 3 Hook ชวนถก (0-3 วิ) บท 4 ฉาก 15-26 วิ ภาษาคนขายจริง เสียงเปิด 0.8 วิ ช่วงเงียบ SFX/BGM ตอนจบวนกลับต้นคลิป และมุมส่งต่อ
-6. direction: โน้ตผู้กำกับ ล็อกตัวละคร สถานที่ แสง รอยต่อทุกฉาก จุดห้ามเพี้ยนของสินค้า ช็อตที่ควรแปะรูปจริง Prompt อังกฤษ 4 ฉากที่มีข้อความ "${k.en}" ทุกฉาก JSON สำหรับยิง API แผนเสียง (Prompt วิดีโอเป็นภาพล้วนไม่มีเสียง ผู้พากย์คนเดียวทั้ง 4 ฉาก เสียงบรรยากาศต่อเนื่องข้ามรอยตัด SFX 1-2 เสียงต่อฉากพร้อมเวลา คำที่ห้ามกลืน และลดเพลงตอนพูด) และคำสั่งแก้คลิปรอบ 2 จากตัวเลขจริง
+6. direction: โน้ตผู้กำกับ ล็อกตัวละคร สถานที่ แสง รอยต่อทุกฉาก จุดห้ามเพี้ยนของสินค้า ช็อตที่ควรแปะรูปจริง Prompt อังกฤษ 4 ฉากที่มีข้อความ "${k.en}" ทุกฉาก JSON สำหรับยิง API แผนเสียง (Prompt วิดีโอมีบทพูดไทยของฉากนั้นตรงทุกคำ ผู้พูดคนเดียวทั้ง 4 ฉาก เสียงบรรยากาศต่อเนื่องข้ามรอยตัด SFX 1-2 เสียงต่อฉากพร้อมเวลา คำที่ห้ามกลืน และลดเพลงตอนพูด) และคำสั่งแก้คลิปรอบ 2 จากตัวเลขจริง
 
 # กติกา
 ${VR_RULES}
