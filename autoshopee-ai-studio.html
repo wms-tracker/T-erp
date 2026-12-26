@@ -2296,7 +2296,7 @@ function lookNow() {
 }
 function sizeNow() {
   const th = oneLine($('sbSize').value);
-  return th ? { th, en:ph.sEn && th === ph.sTh ? ph.sEn : `(described in Thai) '${th}'` } : null;
+  return th ? { th, en:ph.sEn && th === ph.sTh ? ph.sEn : /[^\x20-\x7e]/.test(th) ? `(described in Thai) '${th}'` : th } : null;
 }
 // ค่าที่ผู้ใช้พิมพ์เองคงไว้เสมอ เปลี่ยนเฉพาะค่าที่ AI เคยใส่ให้
 function sizeSet(th, en) {
@@ -3325,7 +3325,7 @@ const SB_SCHEMA = { type:'OBJECT', properties:{
   director:{ type:'OBJECT', properties:{ story:{ type:'STRING' }, look:{ type:'STRING' }, pace:{ type:'STRING' }, sfx:{ type:'STRING' }, bgm:{ type:'STRING' } }, required:['story', 'look', 'pace', 'sfx', 'bgm'] },
   lock:{ type:'OBJECT', properties:{ th:{ type:'STRING' }, en:{ type:'STRING' }, still:{ type:'STRING' }, product_th:{ type:'STRING' }, product_en:{ type:'STRING' }, spec:brObj({ ratio:S, color:S, parts:S, touch:S }) }, required:['th', 'en', 'still', 'product_th', 'product_en', 'spec'] },
   hooks:brObj({ tiktok:brObj({ voice:S, text:S }), shopee:brObj({ voice:S, text:S }), facebook:brObj({ voice:S, text:S }) }),
-  scenes:{ type:'ARRAY', items:{ type:'OBJECT', properties:{ zone:{ type:'STRING' }, action:{ type:'STRING' }, still:{ type:'STRING' }, text_pos:{ type:'STRING', enum:['upper', 'center', 'lower'] }, name:{ type:'STRING' }, time:{ type:'STRING' }, insight:{ type:'STRING' }, visual:{ type:'STRING' }, acting:{ type:'STRING' }, sfx:{ type:'STRING' }, transition:{ type:'STRING' }, voice:{ type:'STRING' }, subtitle:{ type:'STRING' }, prompt_th:{ type:'STRING' }, prompt:{ type:'STRING' }, i2v:{ type:'STRING' }, mix:{ type:'STRING', enum:['ai', 'hybrid', 'real'] }, mix_note:{ type:'STRING' } }, required:['zone', 'action', 'still', 'name', 'time', 'insight', 'visual', 'acting', 'sfx', 'transition', 'voice', 'subtitle', 'text_pos', 'prompt_th', 'prompt', 'i2v', 'mix', 'mix_note'] } }
+  scenes:{ type:'ARRAY', items:{ type:'OBJECT', properties:{ zone:{ type:'STRING' }, action:{ type:'STRING' }, still:{ type:'STRING' }, scale_th:{ type:'STRING' }, scale:{ type:'STRING' }, text_pos:{ type:'STRING', enum:['upper', 'center', 'lower'] }, name:{ type:'STRING' }, time:{ type:'STRING' }, insight:{ type:'STRING' }, visual:{ type:'STRING' }, acting:{ type:'STRING' }, sfx:{ type:'STRING' }, transition:{ type:'STRING' }, voice:{ type:'STRING' }, subtitle:{ type:'STRING' }, prompt_th:{ type:'STRING' }, prompt:{ type:'STRING' }, i2v:{ type:'STRING' }, mix:{ type:'STRING', enum:['ai', 'hybrid', 'real'] }, mix_note:{ type:'STRING' } }, required:['zone', 'action', 'still', 'scale_th', 'scale', 'name', 'time', 'insight', 'visual', 'acting', 'sfx', 'transition', 'voice', 'subtitle', 'text_pos', 'prompt_th', 'prompt', 'i2v', 'mix', 'mix_note'] } }
 }, required:['insight', 'director', 'lock', 'hooks', 'scenes'] };
 const SB_HOOKS = [['tiktok', 'TikTok'], ['shopee', 'Shopee Video'], ['facebook', 'Facebook Reels']];
 const SB_POS = { upper:'ช่วงบนของพื้นที่ปลอดภัย', center:'กลางจอ', lower:'ใต้กลางจอ เหนือแคปชัน' };
@@ -3346,6 +3346,9 @@ const SB_PLANS = [
     ['มุมมองบุคคลที่หนึ่ง เห็นมือตัวเองใช้สินค้า', 'First-person point of view, own hands using the product'],
     ['ใบหน้าระยะใกล้ มุมสามในสี่ เห็นปฏิกิริยา', 'Close-up reaction of the face, three-quarter angle'],
     ['ครึ่งตัว หน้าตรง ยื่นสินค้าระดับอกมาทางกล้อง', 'Medium front shot, the product held out at chest level toward the camera']]];
+// ของในฉากต้องเท่าของจริง ใส่ต่อจากขนาดที่ AI ระบุในทุก Prompt
+const SB_SCALE = { th:'ของทุกชิ้นมีขนาดเท่าของจริงเมื่อเทียบกับมือและตัวสินค้า ไม่ขยายชิ้นเล็กให้ใหญ่เกินจริง ชิ้นเล็กอยู่ห่างกล้องเท่ากับมือ ไม่ยื่นเข้าหาเลนส์',
+  en:'Every object is true to life in size relative to the hands and the product. Small parts stay small, never oversized, at the same distance from the camera as the hands, not pushed toward the lens. Natural 50mm lens perspective.' };
 let sbTurn = 0;
 const sbPlan = d => d.plan || SB_PLANS[0];
 const sbSect = (p, head) => { p = String(p || ''); const i = p.indexOf(`[${head}]`); return i < 0 ? '' : p.slice(i + head.length + 2).split('[')[0]; };
@@ -3506,6 +3509,8 @@ ${json ? `
 - scenes[].still = ภาษาอังกฤษ 20-45 คำ บรรยายเฟรมแรกของฉากนั้น: ท่าทาง จุดที่อยู่ ของรอบตัว และตำแหน่งสินค้า ต้องต่างจากฉากอื่นชัดเจน
 - lock.product_th = หน้าตาสินค้า 1 ประโยค (ชนิด จำนวนชิ้น รูปทรง สีแต่ละส่วน วัสดุ ตำแหน่งฉลาก) ตามลำดับความเชื่อถือด้านบน, lock.product_en = คำแปลอังกฤษที่ตรงกัน เป็นวลีคำนาม
 - lock.spec = จุดห้ามเพี้ยนของสินค้าชิ้นนี้ ภาษาไทย ข้อละ 1 ประโยค: ratio = รูปทรงและสัดส่วน, color = สีแต่ละส่วน, parts = ฝา ข้อต่อ หรือชิ้นส่วน, touch = จุดที่มือจับได้โดยไม่บังทรงและฉลาก ข้อไหนไม่มีข้อมูลให้บอกว่าต้องดูจากรูปจริง
+- scenes[].scale_th และ scenes[].scale (อังกฤษ ไม่เกิน 35 คำ) = ขนาดจริงของของประกอบทุกชิ้นที่เห็นในฉากนั้น ให้เทียบกับนิ้ว มือ หรือตัวสินค้า และใส่ขนาดเป็นมม./ซม. ด้วย เช่น "Ordinary small M8 hinge bolt, hex head about 13 mm wide, narrower than a fingertip; wrench about 15 cm long, its jaw fits the bolt head exactly" เลือกขนาดที่พบทั่วไปในบ้าน เครื่องมือต้องพอดีกับชิ้นที่ใช้ด้วยกัน ถ้าไม่มีของประกอบให้เทียบสินค้ากับมือ
+- still, visual, prompt_th และ prompt ห้ามใช้คำที่ทำให้ชิ้นเล็กดูใหญ่ เช่น big, huge, massive, giant หรือ macro กับน็อต สกรู ปุ่ม หรือชิ้นส่วนเล็ก
 - scenes[].i2v = คำสั่งภาษาอังกฤษสั้น ไม่เกิน 45 คำ สำหรับทำภาพนิ่งให้ขยับ บอกแค่การเคลื่อนไหวเล็กๆ หนึ่งอย่าง สีหน้า แสง และกล้องที่เบา ไม่บรรยายหน้าตาสินค้าซ้ำ และไม่ใส่บทพูด
 - scenes[].mix = ai (สินค้าอยู่ไกลหรือนิ่ง AI ทำได้) / hybrid (ให้ AI ทำคนกับฉาก แล้วแปะรูปสินค้าจริงทับ) / real (ใช้ภาพถ่ายจริงทั้งช็อต), mix_note = เหตุผลและวิธีทำสั้นๆ ภาษาไทย
 - hooks = Hook ของ tiktok / shopee / facebook: voice = คำพูด, text = ข้อความบนจอสั้นๆ
@@ -3574,7 +3579,7 @@ function sbCheck(o, d) {
   if (sc.length < 4) bad.push(`มีแค่ ${sc.length} ฉาก ต้องมีครบ 4 ฉาก`);
   sbTwins(sc).forEach(([a, b, why]) => bad.push(`ฉากที่ ${a} กับ ${b} ซ้ำกัน (${why.join(', ')}) เขียน visual, zone, action, still, prompt_th, prompt และ i2v ของฉากที่ ${b} ใหม่ให้ต่างชัดเจน ใช้ภาพแบบ "${sbPlan(d)[b - 1][0]}" คงบทพูดเดิม`));
   sc.slice(0, 4).forEach((s, i) => {
-    const miss = ['zone', 'action', 'still', 'name', 'visual', 'voice', 'subtitle', 'prompt_th', 'prompt', 'i2v', 'mix'].filter(k => !String(s[k] || '').trim());
+    const miss = ['zone', 'action', 'still', 'scale_th', 'scale', 'name', 'visual', 'voice', 'subtitle', 'prompt_th', 'prompt', 'i2v', 'mix'].filter(k => !String(s[k] || '').trim());
     if (i < 3 && !String(s.transition || '').trim()) miss.push('transition');
     if (miss.length) bad.push(`ฉากที่ ${i + 1} ไม่มี ${miss.join(', ')}`);
     const no = brAvoid(d.name).filter(w => `${s.voice || ''} ${s.subtitle || ''}`.includes(w));
@@ -3609,9 +3614,10 @@ function sbRender(o, d) {
     const k = sbTalkLock(clean(s.voice), d.durs[i]); return { ...s, prompt_th:sbTail(s.prompt_th, 'เสียงพูด', k.th), prompt:sbTail(s.prompt, 'Audio', k.en), i2v:s.i2v && `${s.i2v} ${k.en}` }; });
   if (scenes.length < 4 || scenes.some(s => !clean(s.prompt) && !clean(s.prompt_th))) throw Error('AI ตอบกลับไม่ครบ 4 ฉาก ลองกดใหม่อีกครั้ง');
   // ระยะภาพและมุมของแต่ละฉากขึ้นต้น Prompt เสมอ และแต่ละฉากมีภาพนิ่งเฟรมแรกของตัวเอง
-  scenes.forEach((s, i) => { const x = sbPlan(d)[i]; s.shot = x[0];
+  scenes.forEach((s, i) => { const x = sbPlan(d)[i], end = t => clean(t).replace(/[.\s]*$/, ''), zEn = `${clean(s.scale) ? end(s.scale) + '. ' : ''}${SB_SCALE.en}`; s.shot = x[0];
+    s.prompt_th = sbSyncLock(s.prompt_th, 'ขนาดของในฉาก', `${clean(s.scale_th) ? end(s.scale_th) + ' ' : ''}${SB_SCALE.th}`); s.prompt = sbSyncLock(s.prompt, 'Real-world Scale', zEn);
     s.prompt_th = sbSyncLock(s.prompt_th, 'ช็อตของฉากนี้', `${x[0]}${clean(s.zone) ? ` ที่${clean(s.zone).replace(/^ที่/, '')}` : ''}`); s.prompt = sbSyncLock(s.prompt, 'Shot', x[1]);
-    s.frame = clean(s.still) ? `Vertical 9:16 photorealistic photo. ${x[1]}. ${clean(s.still).replace(/[.\s]*$/, '')}. ${clean(lock.en).replace(/[.\s]*$/, '')}. Use the attached reference photos only for the person and the product, not for the pose, framing or background. ${hold.en} ${SB_NO.en}` : ''; });
+    s.frame = clean(s.still) ? `Vertical 9:16 photorealistic photo. ${x[1]}. ${clean(s.still).replace(/[.\s]*$/, '')}. ${zEn} ${clean(lock.en).replace(/[.\s]*$/, '')}. Use the attached reference photos only for the person and the product, not for the pose, framing or background. ${hold.en} ${SB_NO.en}` : ''; });
   const list = (title, a, cls = '') => { const box = el('div', cls); box.append(el('p', 'text-sm font-bold text-stone-900', title)); const ul = el('ul', 'mt-1 list-disc space-y-0.5 pl-5 text-sm text-stone-800'); arr(a).forEach(x => ul.append(el('li', '', x))); box.append(ul); return box; };
   const fact = (k, v) => { const p = el('p', 'text-sm text-stone-800'); p.append(el('b', 'text-stone-900', k + ': '), document.createTextNode(clean(v))); return p; };
   // ส่วนที่ 1
